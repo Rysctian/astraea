@@ -24,6 +24,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { type ReferenceFormValues, referenceRecordToFormValues } from "./reference-utils";
 
@@ -77,13 +78,18 @@ export function ReferenceItemDrawer({
         category: category.category,
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setServerError(null);
       onOpenChange(false);
+      toast.success(
+        editingRecord ? `${category.label} item updated` : `${category.label} item created`,
+        { description: `${saved.code} — ${saved.name}` },
+      );
       await queryClient.invalidateQueries({ queryKey: ["reference-setup"] });
     },
     onError: (err: Error) => {
       setServerError(err.message);
+      toast.error("Failed to save reference item", { description: err.message });
     },
   });
 

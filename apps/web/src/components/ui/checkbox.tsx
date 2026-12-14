@@ -18,13 +18,13 @@ export function Checkbox({
         checked={checked}
         onChange={(event) => onCheckedChange(event.target.checked)}
         className={cn(
-          "peer h-4 w-4 cursor-pointer appearance-none rounded-[4px] border border-input bg-background transition-colors hover:border-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 checked:border-primary checked:bg-primary",
+          "peer h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-input bg-background transition-colors hover:border-foreground/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:ring-offset-1 checked:border-primary checked:bg-primary",
           className,
         )}
         {...props}
       />
       <Check
-        className="pointer-events-none absolute h-3 w-3 stroke-[2.75] text-primary-foreground opacity-0 transition-opacity peer-checked:opacity-100"
+        className="pointer-events-none absolute h-2.5 w-2.5 stroke-[3] text-primary-foreground opacity-0 transition-opacity peer-checked:opacity-100"
         aria-hidden="true"
       />
     </span>

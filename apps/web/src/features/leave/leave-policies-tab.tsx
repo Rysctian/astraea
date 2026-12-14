@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { LEAVE_ACCRUAL_LABELS } from "./leave-utils";
 
@@ -95,7 +96,11 @@ function LeavePolicyDrawer({
       );
       onOpenChange(false);
     },
-    onError: (err) => setFormError(err instanceof Error ? err.message : "Failed to save policy"),
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to save policy";
+      setFormError(message);
+      toast.error("Failed to save leave policy", { description: message });
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => {
@@ -379,6 +384,9 @@ export function LeavePoliciesTab({ onNotify }: { onNotify: (message: string) => 
       setDeleteTarget(null);
       if (target) onNotify(`Deleted leave policy "${target.name}".`);
       void queryClient.invalidateQueries({ queryKey: ["leave"] });
+    },
+    onError: (err: Error) => {
+      toast.error("Failed to delete leave policy", { description: err.message });
     },
   });
 

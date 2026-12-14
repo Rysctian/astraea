@@ -12,6 +12,7 @@ import {
   ServerDataTable,
 } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
+import { GradientAvatar } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
 import { type ApiEmployee, api } from "@/lib/api";
@@ -20,7 +21,6 @@ import { EmployeeCreateDrawer } from "./employee-create";
 import {
   ALL_DEPARTMENTS,
   formatEmployeeDate,
-  getEmployeeAvatarTone,
   getEmployeeInitials,
   getEmployeeStatusBadge,
 } from "./employee-utils";
@@ -179,11 +179,11 @@ export function EmployeeTablePage() {
           const fullName = `${emp.firstName} ${emp.lastName}`;
           return (
             <div className="flex min-w-[210px] items-center gap-2.5">
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${getEmployeeAvatarTone(emp.employeeId)}`}
-              >
-                {getEmployeeInitials(emp.firstName, emp.lastName)}
-              </span>
+              <GradientAvatar
+                seed={emp.employeeId}
+                initials={getEmployeeInitials(emp.firstName, emp.lastName)}
+                size="sm"
+              />
               <div className="min-w-0">
                 <Link
                   to="/employees/$employeeId"

@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
 import { ReferenceItemDrawer } from "./reference-drawer";
@@ -153,10 +154,12 @@ export function ReferenceSetupPage({ group }: { group: ReferenceGroupKey }) {
     mutationFn: (id: number) => api.deleteReferenceItem(group, id),
     onSuccess: async () => {
       setDeleteError(null);
+      toast.success(`${activeCategory?.label ?? "Reference"} item deleted`);
       await queryClient.invalidateQueries({ queryKey: ["reference-setup"] });
     },
     onError: (err: Error) => {
       setDeleteError(err.message);
+      toast.error("Failed to delete reference item", { description: err.message });
     },
   });
 
@@ -293,7 +296,7 @@ export function ReferenceSetupPage({ group }: { group: ReferenceGroupKey }) {
   return (
     <div className="flex min-h-[calc(100svh-3rem)] flex-col lg:flex-row">
       {/* Left Category Sidebar */}
-      <aside className="w-full shrink-0 border-b border-border bg-muted/20 p-4 lg:w-72 lg:border-b-0 lg:border-r">
+      <aside className="w-full shrink-0 border-b border-border/80 bg-sidebar/45 p-4 lg:w-72 lg:border-b-0 lg:border-r">
         <div className="mb-2">
           <h1 className="text-base font-semibold tracking-tight text-foreground">
             {groupMeta.label}
@@ -330,31 +333,31 @@ export function ReferenceSetupPage({ group }: { group: ReferenceGroupKey }) {
                     setParentFilter("");
                     setDeleteError(null);
                   }}
-                  className={`flex w-full cursor-pointer flex-col rounded-md border px-2.5 py-2 text-left transition-colors ${
+                  className={`flex w-full cursor-pointer flex-col rounded-lg px-2.5 py-2 text-left transition-colors ${
                     selected
-                      ? "border-primary/40 bg-background shadow-2xs ring-1 ring-primary/15"
-                      : "border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                      ? "bg-sidebar-accent text-foreground"
+                      : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`truncate text-xs ${
-                        selected
-                          ? "font-semibold text-foreground"
-                          : "font-medium text-foreground/90"
+                        selected ? "font-medium text-foreground" : "font-normal text-foreground/85"
                       }`}
                     >
                       {cat.label}
                     </span>
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-                      {cat.activeCount}/{cat.totalCount}
+                    <span className="shrink-0 text-[11px] font-normal text-muted-foreground tabular-nums">
+                      <span className="text-foreground/80">{cat.activeCount}</span>
+                      <span className="mx-0.5 text-muted-foreground/50">/</span>
+                      {cat.totalCount}
                     </span>
                   </div>
                   <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
                     {cat.description}
                   </p>
                   {cat.parentCategory ? (
-                    <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+                    <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground">
                       <GitBranch className="h-3 w-3" aria-hidden="true" />
                       <span>Parent: {cat.parentCategory.replaceAll("_", " ")}</span>
                     </span>
@@ -373,12 +376,10 @@ export function ReferenceSetupPage({ group }: { group: ReferenceGroupKey }) {
             <div className="flex flex-wrap items-start justify-between gap-4 px-6 pb-4 pt-5">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                    {activeCategory.label}
-                  </h2>
-                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  <h2 className="text-xl tracking-tight text-foreground">{activeCategory.label}</h2>
+                  {/* <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                     {activeCategory.category}
-                  </span>
+                  </span> */}
                 </div>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
                   {activeCategory.description}

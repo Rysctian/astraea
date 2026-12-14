@@ -37,7 +37,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { GradientAvatar } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
@@ -93,7 +95,6 @@ export function OfficialBusinessPage() {
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState | null>(null);
   const [decisionRemarks, setDecisionRemarks] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
-  const [banner, setBanner] = useState<{ tone: "success" | "warning"; text: string } | null>(null);
 
   const accessQuery = useQuery({
     queryKey: ["rbac", "me"],
@@ -265,14 +266,14 @@ export function OfficialBusinessPage() {
       mode === "approve" ? "approved" : mode === "disapprove" ? "disapproved" : "cancelled";
 
     if (failedIds.length === 0) {
-      setBanner({
-        tone: "success",
-        text: `${succeededCount} OB/WFH request${succeededCount === 1 ? "" : "s"} ${verb}.`,
+      toast.success(`${succeededCount} OB/WFH request${succeededCount === 1 ? "" : "s"} ${verb}.`);
+    } else if (succeededCount === 0) {
+      toast.error(`Failed to process ${failedIds.length} OB/WFH request(s)`, {
+        description: errorNotes.slice(0, 2).join("; "),
       });
     } else {
-      setBanner({
-        tone: "warning",
-        text: `${succeededCount} succeeded, ${failedIds.length} failed (${errorNotes.slice(0, 2).join("; ")}). Failed items remain selected.`,
+      toast.warning(`${succeededCount} succeeded, ${failedIds.length} failed`, {
+        description: `${errorNotes.slice(0, 2).join("; ")}. Failed items remain selected.`,
       });
     }
 
@@ -331,9 +332,11 @@ export function OfficialBusinessPage() {
           const item = row.original;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                {getInitials(item.employeeName)}
-              </span>
+              <GradientAvatar
+                seed={item.employeeId}
+                initials={getInitials(item.employeeName)}
+                size="sm"
+              />
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-foreground">{item.employeeName}</p>
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
@@ -533,343 +536,391 @@ export function OfficialBusinessPage() {
     (submittedTo ? 1 : 0);
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-6 pb-24">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Official Business &amp; WFH
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Submit off-site business assignments and remote work arrangements with overlap
-            protection and multi-level approvals.
-          </p>
-        </div>
-
-        {canCreate ? (
-          <Button type="button" size="sm" onClick={openApplyDrawer}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Apply OB / WFH
-          </Button>
-        ) : null}
-      </div>
-
-      {banner ? (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs",
-            banner.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
-              : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-          )}
-        >
-          <span>{banner.text}</span>
-          <button
-            type="button"
-            className="cursor-pointer text-[11px] font-medium hover:underline"
-            onClick={() => setBanner(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      {/* Toolbar: Search + Multi-Select Type/Status/Date Filter + Columns */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-72">
-            <Search
-              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              ref={searchInputRef}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search destination, purpose, applicant..."
-              className="h-8 pl-8 text-xs"
-            />
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+              Official Business &amp; WFH
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Submit off-site business assignments and remote work arrangements with overlap
+              protection and multi-level approvals.
+            </p>
           </div>
 
-          {/* Quick OB / WFH Multi-Select Pills */}
-          <div className="flex items-center gap-1">
-            {OB_TYPES.map((type) => {
-              const active = selectedTypes.includes(type);
-              return (
-                <button
-                  key={type}
+          {canCreate ? (
+            <Button type="button" size="sm" onClick={openApplyDrawer}>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Apply OB / WFH
+            </Button>
+          ) : null}
+        </div>
+
+        {/* Toolbar: Search + Multi-Select Type/Status/Date Filter + Columns */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-72">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                ref={searchInputRef}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search destination, purpose, applicant..."
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+
+            {/* Quick OB / WFH Multi-Select Pills */}
+            <div className="flex items-center gap-1">
+              {OB_TYPES.map((type) => {
+                const active = selectedTypes.includes(type);
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => toggleTypeFilter(type)}
+                    className={cn(
+                      "cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {OB_TYPE_META[type].badge}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Popover
+              open={filterOpen}
+              onOpenChange={setFilterOpen}
+              className="w-80 p-3.5"
+              trigger={
+                <Button
                   type="button"
-                  onClick={() => toggleTypeFilter(type)}
-                  className={cn(
-                    "cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:text-foreground",
-                  )}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => setFilterOpen((o) => !o)}
                 >
-                  {OB_TYPE_META[type].badge}
-                </button>
-              );
-            })}
+                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 ? (
+                    <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
+                      {activeFilterCount}
+                    </Badge>
+                  ) : null}
+                </Button>
+              }
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <PopoverLabel className="p-0">OB / WFH Filters</PopoverLabel>
+                  {activeFilterCount > 0 ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
+                      onClick={() => {
+                        setSelectedTypes([]);
+                        setSelectedStatuses([]);
+                        setSubmittedFrom("");
+                        setSubmittedTo("");
+                        setPage(1);
+                      }}
+                    >
+                      Clear all
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-medium text-muted-foreground">Request Type</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {OB_TYPES.map((type) => {
+                      const active = selectedTypes.includes(type);
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => toggleTypeFilter(type)}
+                          className={cn(
+                            "cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium",
+                            active
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {OB_TYPE_META[type].label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-medium text-muted-foreground">
+                    Status (Multi-select)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {APPROVAL_STATUSES.map((st) => {
+                      const active = selectedStatuses.includes(st);
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => toggleStatusFilter(st)}
+                          className={cn(
+                            "cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium",
+                            active
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-background text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {APPROVAL_STATUS_META[st].label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label htmlFor="ob-flt-from" className="text-[11px] text-muted-foreground">
+                      Submitted From
+                    </label>
+                    <DatePicker
+                      id="ob-flt-from"
+                      className="h-8 text-xs"
+                      placeholder="Start"
+                      value={submittedFrom}
+                      onChange={(val) => {
+                        setSubmittedFrom(val);
+                        setPage(1);
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="ob-flt-to" className="text-[11px] text-muted-foreground">
+                      Submitted To
+                    </label>
+                    <DatePicker
+                      id="ob-flt-to"
+                      className="h-8 text-xs"
+                      placeholder="End"
+                      value={submittedTo}
+                      onChange={(val) => {
+                        setSubmittedTo(val);
+                        setPage(1);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </Popover>
+
+            <ColumnVisibilityPopover
+              open={columnsOpen}
+              onOpenChange={setColumnsOpen}
+              options={COLUMN_OPTIONS}
+              columnVisibility={columnVisibility}
+              onToggle={(id) =>
+                setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))
+              }
+              onReset={() => setColumnVisibility(DEFAULT_VISIBILITY)}
+            />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Popover
-            open={filterOpen}
-            onOpenChange={setFilterOpen}
-            className="w-80 p-3.5"
-            trigger={
+        <ServerDataTable
+          data={rows}
+          columns={columns}
+          meta={meta}
+          sorting={sorting}
+          onSortingChange={(u) => {
+            setSorting((prev) => (typeof u === "function" ? u(prev) : u));
+            setPage(1);
+          }}
+          columnVisibility={columnVisibility}
+          onColumnVisibilityChange={setColumnVisibility}
+          isRowSelected={(row) => selectedIds.includes(row.id) || detailApp?.id === row.id}
+          onRowClick={(row) => setDetailApp(row)}
+          onPageChange={(next) => {
+            setPage(next);
+            setSelectedIds([]);
+          }}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setSelectedIds([]);
+            setPage(1);
+          }}
+          isPending={listQuery.isPending}
+          isFetching={listQuery.isFetching}
+          emptyState={
+            <div className="flex flex-col items-center gap-2 py-4 text-center">
+              <Briefcase className="h-7 w-7 text-muted-foreground/60" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  No Official Business or WFH applications found
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Submit a new OB or WFH request or adjust your active filters.
+                </p>
+              </div>
+            </div>
+          }
+        />
+
+        {/* Floating Bulk Action Bar */}
+        {activeSelectedRows.length > 0 ? (
+          <section
+            aria-label="Bulk OB actions"
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
+          >
+            <span className="text-xs font-semibold text-foreground">
+              {activeSelectedRows.length} selected
+            </span>
+            <span className="h-4 w-px bg-border" aria-hidden="true" />
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              disabled={!canBatchApprove}
+              onClick={() =>
+                setDecisionDialog({
+                  mode: "approve",
+                  ids: activeSelectedRows.map((r) => r.id),
+                  title: `Approve ${activeSelectedRows.length} OB/WFH Request${activeSelectedRows.length === 1 ? "" : "s"}`,
+                  description:
+                    "Each selected request will be approved independently. Any item that fails remains selected.",
+                })
+              }
+            >
+              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Approve
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              disabled={!canBatchDisapprove}
+              onClick={() =>
+                setDecisionDialog({
+                  mode: "disapprove",
+                  ids: activeSelectedRows.map((r) => r.id),
+                  title: `Disapprove ${activeSelectedRows.length} OB/WFH Request${activeSelectedRows.length === 1 ? "" : "s"}`,
+                  description:
+                    "Disapproved requests immediately free their blocked windows for re-filing.",
+                })
+              }
+            >
+              <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Disapprove
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 rounded-full px-2.5 text-xs"
+              onClick={() => setSelectedIds([])}
+            >
+              Clear
+            </Button>
+          </section>
+        ) : null}
+
+        <OfficialBusinessApplyDrawer
+          key={`ob-apply-${applyOpen ? "open" : "closed"}-${contextQuery.data?.currentEmployee?.employeeId ?? "none"}`}
+          open={applyOpen}
+          onOpenChange={setApplyOpen}
+          isAdmin={isAdmin}
+          canOpenApproverSetup={canOpenApproverSetup}
+          currentEmployee={contextQuery.data?.currentEmployee ?? null}
+          employees={employeesQuery.data?.data ?? []}
+          onCreated={(count, obType) => {
+            toast.success(
+              `Submitted ${count} ${OB_TYPE_META[obType].label} application${count === 1 ? "" : "s"}.`,
+            );
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["official-business"] }),
+              queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+            ]);
+          }}
+        />
+
+        <Dialog
+          open={decisionDialog !== null}
+          onOpenChange={(next) => {
+            if (!next && !decisionBusy) {
+              setDecisionDialog(null);
+              setDecisionRemarks("");
+            }
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{decisionDialog?.title}</DialogTitle>
+              <DialogDescription>{decisionDialog?.description}</DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-1.5">
+              <label htmlFor="ob-batch-remarks" className="text-xs font-medium text-foreground">
+                Remarks (Optional)
+              </label>
+              <textarea
+                id="ob-batch-remarks"
+                rows={3}
+                maxLength={5000}
+                value={decisionRemarks}
+                onChange={(e) => setDecisionRemarks(e.target.value)}
+                placeholder="Optional note recorded in the approval history..."
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 text-xs"
-                onClick={() => setFilterOpen((o) => !o)}
+                disabled={decisionBusy}
+                onClick={() => {
+                  setDecisionDialog(null);
+                  setDecisionRemarks("");
+                }}
               >
-                <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Filters</span>
-                {activeFilterCount > 0 ? (
-                  <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                    {activeFilterCount}
-                  </Badge>
-                ) : null}
+                Cancel
               </Button>
-            }
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <PopoverLabel className="p-0">OB / WFH Filters</PopoverLabel>
-                {activeFilterCount > 0 ? (
-                  <button
-                    type="button"
-                    className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
-                    onClick={() => {
-                      setSelectedTypes([]);
-                      setSelectedStatuses([]);
-                      setSubmittedFrom("");
-                      setSubmittedTo("");
-                      setPage(1);
-                    }}
-                  >
-                    Clear all
-                  </button>
+              <Button
+                type="button"
+                variant={decisionDialog?.mode === "disapprove" ? "destructive" : "default"}
+                size="sm"
+                disabled={decisionBusy}
+                onClick={() => void runDecisionBatch()}
+              >
+                {decisionBusy ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : null}
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-medium text-muted-foreground">Request Type</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {OB_TYPES.map((type) => {
-                    const active = selectedTypes.includes(type);
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => toggleTypeFilter(type)}
-                        className={cn(
-                          "cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium",
-                          active
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {OB_TYPE_META[type].label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-medium text-muted-foreground">
-                  Status (Multi-select)
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {APPROVAL_STATUSES.map((st) => {
-                    const active = selectedStatuses.includes(st);
-                    return (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => toggleStatusFilter(st)}
-                        className={cn(
-                          "cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium",
-                          active
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {APPROVAL_STATUS_META[st].label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <label htmlFor="ob-flt-from" className="text-[11px] text-muted-foreground">
-                    Submitted From
-                  </label>
-                  <DatePicker
-                    id="ob-flt-from"
-                    className="h-8 text-xs"
-                    placeholder="Start"
-                    value={submittedFrom}
-                    onChange={(val) => {
-                      setSubmittedFrom(val);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="ob-flt-to" className="text-[11px] text-muted-foreground">
-                    Submitted To
-                  </label>
-                  <DatePicker
-                    id="ob-flt-to"
-                    className="h-8 text-xs"
-                    placeholder="End"
-                    value={submittedTo}
-                    onChange={(val) => {
-                      setSubmittedTo(val);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </Popover>
-
-          <ColumnVisibilityPopover
-            open={columnsOpen}
-            onOpenChange={setColumnsOpen}
-            options={COLUMN_OPTIONS}
-            columnVisibility={columnVisibility}
-            onToggle={(id) =>
-              setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))
-            }
-            onReset={() => setColumnVisibility(DEFAULT_VISIBILITY)}
-          />
-        </div>
+                {decisionDialog?.mode === "approve"
+                  ? "Confirm Approve"
+                  : decisionDialog?.mode === "disapprove"
+                    ? "Confirm Disapprove"
+                    : "Confirm Cancel"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
-
-      <ServerDataTable
-        data={rows}
-        columns={columns}
-        meta={meta}
-        sorting={sorting}
-        onSortingChange={(u) => {
-          setSorting((prev) => (typeof u === "function" ? u(prev) : u));
-          setPage(1);
-        }}
-        columnVisibility={columnVisibility}
-        onColumnVisibilityChange={setColumnVisibility}
-        onPageChange={(next) => {
-          setPage(next);
-          setSelectedIds([]);
-        }}
-        onPageSizeChange={(next) => {
-          setPageSize(next);
-          setSelectedIds([]);
-          setPage(1);
-        }}
-        isPending={listQuery.isPending}
-        isFetching={listQuery.isFetching}
-        emptyState={
-          <div className="flex flex-col items-center gap-2 py-4 text-center">
-            <Briefcase className="h-7 w-7 text-muted-foreground/60" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">
-                No Official Business or WFH applications found
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Submit a new OB or WFH request or adjust your active filters.
-              </p>
-            </div>
-          </div>
-        }
-      />
-
-      {/* Floating Bulk Action Bar */}
-      {activeSelectedRows.length > 0 ? (
-        <section
-          aria-label="Bulk OB actions"
-          className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
-        >
-          <span className="text-xs font-semibold text-foreground">
-            {activeSelectedRows.length} selected
-          </span>
-          <span className="h-4 w-px bg-border" aria-hidden="true" />
-          <Button
-            type="button"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            disabled={!canBatchApprove}
-            onClick={() =>
-              setDecisionDialog({
-                mode: "approve",
-                ids: activeSelectedRows.map((r) => r.id),
-                title: `Approve ${activeSelectedRows.length} OB/WFH Request${activeSelectedRows.length === 1 ? "" : "s"}`,
-                description:
-                  "Each selected request will be approved independently. Any item that fails remains selected.",
-              })
-            }
-          >
-            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Approve
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            disabled={!canBatchDisapprove}
-            onClick={() =>
-              setDecisionDialog({
-                mode: "disapprove",
-                ids: activeSelectedRows.map((r) => r.id),
-                title: `Disapprove ${activeSelectedRows.length} OB/WFH Request${activeSelectedRows.length === 1 ? "" : "s"}`,
-                description:
-                  "Disapproved requests immediately free their blocked windows for re-filing.",
-              })
-            }
-          >
-            <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Disapprove
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-full px-2.5 text-xs"
-            onClick={() => setSelectedIds([])}
-          >
-            Clear
-          </Button>
-        </section>
-      ) : null}
-
-      <OfficialBusinessApplyDrawer
-        key={`ob-apply-${applyOpen ? "open" : "closed"}-${contextQuery.data?.currentEmployee?.employeeId ?? "none"}`}
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
-        isAdmin={isAdmin}
-        canOpenApproverSetup={canOpenApproverSetup}
-        currentEmployee={contextQuery.data?.currentEmployee ?? null}
-        employees={employeesQuery.data?.data ?? []}
-        onCreated={(count, obType) => {
-          setBanner({
-            tone: "success",
-            text: `Submitted ${count} ${OB_TYPE_META[obType].label} application${count === 1 ? "" : "s"}.`,
-          });
-          void queryClient.invalidateQueries({ queryKey: ["official-business"] });
-        }}
-      />
 
       <OfficialBusinessDetailDrawer
         key={`ob-detail-${detailApp?.id ?? "none"}-${detailApp?.updatedAt ?? ""}`}
@@ -880,73 +931,13 @@ export function OfficialBusinessPage() {
         application={detailApp}
         onMutated={(updated, text) => {
           setDetailApp(updated);
-          setBanner({ tone: "success", text });
-          void queryClient.invalidateQueries({ queryKey: ["official-business"] });
+          toast.success(text);
+          void Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["official-business"] }),
+            queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+          ]);
         }}
       />
-
-      <Dialog
-        open={decisionDialog !== null}
-        onOpenChange={(next) => {
-          if (!next && !decisionBusy) {
-            setDecisionDialog(null);
-            setDecisionRemarks("");
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{decisionDialog?.title}</DialogTitle>
-            <DialogDescription>{decisionDialog?.description}</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-1.5">
-            <label htmlFor="ob-batch-remarks" className="text-xs font-medium text-foreground">
-              Remarks (Optional)
-            </label>
-            <textarea
-              id="ob-batch-remarks"
-              rows={3}
-              maxLength={5000}
-              value={decisionRemarks}
-              onChange={(e) => setDecisionRemarks(e.target.value)}
-              placeholder="Optional note recorded in the approval history..."
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={decisionBusy}
-              onClick={() => {
-                setDecisionDialog(null);
-                setDecisionRemarks("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant={decisionDialog?.mode === "disapprove" ? "destructive" : "default"}
-              size="sm"
-              disabled={decisionBusy}
-              onClick={() => void runDecisionBatch()}
-            >
-              {decisionBusy ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
-              {decisionDialog?.mode === "approve"
-                ? "Confirm Approve"
-                : decisionDialog?.mode === "disapprove"
-                  ? "Confirm Disapprove"
-                  : "Confirm Cancel"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

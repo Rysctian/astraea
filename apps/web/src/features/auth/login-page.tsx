@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 
 type AuthMode = "login" | "register";
@@ -47,10 +48,16 @@ export function LoginPage() {
     onSuccess: async (data) => {
       queryClient.setQueryData(["auth", "me"], data);
       setServerError(null);
+      toast.success(isRegister ? "Account created" : "Signed in", {
+        description: `Welcome${isRegister ? "" : " back"}, ${data.user.name}.`,
+      });
       await navigate({ to: "/", replace: true });
     },
     onError: (err: Error) => {
       setServerError(err.message);
+      toast.error(isRegister ? "Registration failed" : "Sign in failed", {
+        description: err.message,
+      });
     },
   });
 
@@ -68,7 +75,7 @@ export function LoginPage() {
   const { errors } = form.formState;
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
+    <div className="grid min-h-svh bg-background lg:grid-cols-2">
       <div className="flex flex-col gap-6 p-6 md:p-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground">
@@ -234,7 +241,7 @@ export function LoginPage() {
       <div className="relative hidden flex-col justify-between overflow-hidden bg-zinc-950 p-10 text-zinc-50 lg:flex">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,oklch(0.45_0.14_255/0.35),transparent_55%),linear-gradient(to_bottom_right,oklch(0.22_0.04_265),oklch(0.14_0.03_265))]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,oklch(0.32_0.008_260/0.45),transparent_55%),linear-gradient(to_bottom_right,oklch(0.17_0.005_260),oklch(0.11_0.004_260))]"
         />
 
         <div className="relative z-10 flex items-center gap-2 text-xs font-medium tracking-wider uppercase text-zinc-300">
@@ -295,7 +302,7 @@ export function LoginPage() {
 
           <div className="grid grid-cols-2 gap-4 text-xs text-zinc-300">
             <div className="flex items-start gap-2.5">
-              <Layers className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+              <Layers className="mt-0.5 h-4 w-4 shrink-0 text-zinc-300" aria-hidden="true" />
               <div>
                 <p className="font-medium text-white">Dynamic Menu Tree</p>
                 <p className="mt-0.5 text-zinc-400">
@@ -304,7 +311,7 @@ export function LoginPage() {
               </div>
             </div>
             <div className="flex items-start gap-2.5">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+              <Users className="mt-0.5 h-4 w-4 shrink-0 text-zinc-300" aria-hidden="true" />
               <div>
                 <p className="font-medium text-white">Session-Backed Auth</p>
                 <p className="mt-0.5 text-zinc-400">

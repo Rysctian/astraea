@@ -34,8 +34,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { GradientAvatar, KpiStrip } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -98,7 +100,6 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState | null>(null);
   const [decisionRemarks, setDecisionRemarks] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
-  const [banner, setBanner] = useState<{ tone: "success" | "warning"; text: string } | null>(null);
 
   const accessQuery = useQuery({
     queryKey: ["rbac", "me"],
@@ -265,14 +266,14 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
       mode === "approve" ? "approved" : mode === "disapprove" ? "disapproved" : "cancelled";
 
     if (failedIds.length === 0) {
-      setBanner({
-        tone: "success",
-        text: `${succeededCount} leave request${succeededCount === 1 ? "" : "s"} ${verb}.`,
+      toast.success(`${succeededCount} leave request${succeededCount === 1 ? "" : "s"} ${verb}.`);
+    } else if (succeededCount === 0) {
+      toast.error(`Failed to process ${failedIds.length} leave request(s)`, {
+        description: errorNotes.slice(0, 2).join("; "),
       });
     } else {
-      setBanner({
-        tone: "warning",
-        text: `${succeededCount} succeeded, ${failedIds.length} failed (${errorNotes.slice(0, 2).join("; ")}). Failed items remain selected.`,
+      toast.warning(`${succeededCount} succeeded, ${failedIds.length} failed`, {
+        description: `${errorNotes.slice(0, 2).join("; ")}. Failed items remain selected.`,
       });
     }
 
@@ -331,9 +332,11 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
           const item = row.original;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                {getInitials(item.employeeName)}
-              </span>
+              <GradientAvatar
+                seed={item.employeeId}
+                initials={getInitials(item.employeeName)}
+                size="sm"
+              />
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-foreground">{item.employeeName}</p>
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
@@ -520,477 +523,474 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
   const myCredits = myCreditsQuery.data ?? [];
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-6 pb-24">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Leave Management</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Track annual leave balances, file whole-day or half-day leave requests with supporting
-            documents, and administer leave types, credits, and policies.
-          </p>
-        </div>
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+              Leave Management
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Track annual leave balances, file whole-day or half-day leave requests with supporting
+              documents, and administer leave types, credits, and policies.
+            </p>
+          </div>
 
-        {effectiveTab === "applications" && canCreate ? (
-          <Button type="button" size="sm" onClick={openApplyDrawer}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Apply Leave
-          </Button>
-        ) : null}
-      </div>
-
-      {banner ? (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs",
-            banner.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
-              : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-          )}
-        >
-          <span>{banner.text}</span>
-          <button
-            type="button"
-            className="cursor-pointer text-[11px] font-medium hover:underline"
-            onClick={() => setBanner(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      {/* Unified Three-Tab Switcher */}
-      <div>
-        <TabsList aria-label="Leave management tabs">
-          <TabsTrigger
-            active={effectiveTab === "applications"}
-            onClick={() => setActiveTab("applications")}
-          >
-            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Leave Applications</span>
-          </TabsTrigger>
-          {isAdmin ? (
-            <>
-              <TabsTrigger active={effectiveTab === "setup"} onClick={() => setActiveTab("setup")}>
-                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Leave Setup</span>
-              </TabsTrigger>
-              <TabsTrigger
-                active={effectiveTab === "policies"}
-                onClick={() => setActiveTab("policies")}
-              >
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Leave Policies</span>
-              </TabsTrigger>
-            </>
+          {effectiveTab === "applications" && canCreate ? (
+            <Button type="button" size="sm" onClick={openApplyDrawer}>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Apply Leave
+            </Button>
           ) : null}
-        </TabsList>
+        </div>
+
+        {/* Unified Three-Tab Switcher */}
+        <div>
+          <TabsList aria-label="Leave management tabs">
+            <TabsTrigger
+              active={effectiveTab === "applications"}
+              onClick={() => setActiveTab("applications")}
+            >
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Leave Applications</span>
+            </TabsTrigger>
+            {isAdmin ? (
+              <>
+                <TabsTrigger
+                  active={effectiveTab === "setup"}
+                  onClick={() => setActiveTab("setup")}
+                >
+                  <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Leave Setup</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  active={effectiveTab === "policies"}
+                  onClick={() => setActiveTab("policies")}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Leave Policies</span>
+                </TabsTrigger>
+              </>
+            ) : null}
+          </TabsList>
+        </div>
+
+        {effectiveTab === "applications" ? (
+          <div className="space-y-4">
+            {/* Northstar Hairline-Divided Balance Utilization Strip */}
+            {myCredits.length > 0 ? (
+              <KpiStrip
+                className="-mx-6"
+                items={myCredits.map((credit) => {
+                  const denom = Math.max(credit.allocatedCredits, 0.01);
+                  const usedPct = Math.min(100, (credit.usedCredits / denom) * 100);
+                  const pendingPct = Math.min(100 - usedPct, (credit.pendingCredits / denom) * 100);
+                  return {
+                    id: String(credit.id),
+                    label: `${credit.leaveTypeName} (${credit.leaveTypeCode})`,
+                    value: credit.availableCredits.toFixed(2),
+                    sublabel: `/ ${credit.allocatedCredits.toFixed(2)} d`,
+                    delta: {
+                      text: `${credit.usedCredits.toFixed(2)} used · ${credit.pendingCredits.toFixed(2)} pending`,
+                      tone: credit.availableCredits > 0 ? "positive" : "negative",
+                    },
+                    progress: {
+                      segments: [
+                        { pct: usedPct, className: "bg-primary" },
+                        { pct: pendingPct, className: "bg-amber-400" },
+                      ],
+                    },
+                  };
+                })}
+              />
+            ) : null}
+
+            {/* Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <TabsList aria-label="Leave status filter">
+                {(
+                  [
+                    {
+                      id: "all",
+                      label: "All",
+                      count: statusFilter === "all" ? meta.total : undefined,
+                    },
+                    {
+                      id: "pending",
+                      label: "Pending",
+                      count:
+                        statusFilter === "pending"
+                          ? meta.total
+                          : rows.filter((r) => r.status === "pending").length || undefined,
+                    },
+                    {
+                      id: "approved",
+                      label: "Approved",
+                      count:
+                        statusFilter === "approved"
+                          ? meta.total
+                          : rows.filter((r) => r.status === "approved").length || undefined,
+                    },
+                    { id: "disapproved", label: "Disapproved", count: undefined },
+                    { id: "cancelled", label: "Cancelled", count: undefined },
+                  ] as const
+                ).map((tab) => (
+                  <TabsTrigger
+                    key={tab.id}
+                    active={statusFilter === tab.id}
+                    onClick={() => {
+                      setStatusFilter(tab.id);
+                      setSelectedIds([]);
+                      setPage(1);
+                    }}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined ? (
+                      <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
+                        {tab.count}
+                      </span>
+                    ) : null}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative w-64">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    ref={searchInputRef}
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Search applicant, reason, leave type..."
+                    className="h-8 pl-8 text-xs"
+                  />
+                </div>
+
+                <Popover
+                  open={filterOpen}
+                  onOpenChange={setFilterOpen}
+                  className="w-72 p-3"
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      onClick={() => setFilterOpen((o) => !o)}
+                    >
+                      <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Filter</span>
+                      {filterCount > 0 ? (
+                        <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
+                          {filterCount}
+                        </Badge>
+                      ) : null}
+                    </Button>
+                  }
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <PopoverLabel className="p-0">Leave Filters</PopoverLabel>
+                      {filterCount > 0 ? (
+                        <button
+                          type="button"
+                          className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
+                          onClick={() => {
+                            setLeaveTypeFilter("");
+                            setDateFrom("");
+                            setDateTo("");
+                            setPage(1);
+                          }}
+                        >
+                          Clear all
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="lv-flt-type" className="text-[11px] text-muted-foreground">
+                        Leave Type
+                      </label>
+                      <SelectMenu
+                        id="lv-flt-type"
+                        className="h-8 text-xs"
+                        value={leaveTypeFilter}
+                        onValueChange={(v) => {
+                          setLeaveTypeFilter(v);
+                          setPage(1);
+                        }}
+                        options={[
+                          { value: "", label: "All leave types" },
+                          ...(optionsQuery.data?.leaveTypes ?? []).map((lt) => ({
+                            value: String(lt.id),
+                            label: `${lt.code} — ${lt.name}`,
+                          })),
+                        ]}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label htmlFor="lv-flt-from" className="text-[11px] text-muted-foreground">
+                          From
+                        </label>
+                        <DatePicker
+                          id="lv-flt-from"
+                          className="h-8 text-xs"
+                          placeholder="Start"
+                          value={dateFrom}
+                          onChange={(val) => {
+                            setDateFrom(val);
+                            setPage(1);
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="lv-flt-to" className="text-[11px] text-muted-foreground">
+                          To
+                        </label>
+                        <DatePicker
+                          id="lv-flt-to"
+                          className="h-8 text-xs"
+                          placeholder="End"
+                          value={dateTo}
+                          onChange={(val) => {
+                            setDateTo(val);
+                            setPage(1);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </Popover>
+
+                <ColumnVisibilityPopover
+                  open={columnsOpen}
+                  onOpenChange={setColumnsOpen}
+                  options={COLUMN_OPTIONS}
+                  columnVisibility={columnVisibility}
+                  onToggle={(id) =>
+                    setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))
+                  }
+                  onReset={() => setColumnVisibility(DEFAULT_VISIBILITY)}
+                />
+              </div>
+            </div>
+
+            <ServerDataTable
+              data={rows}
+              columns={columns}
+              meta={meta}
+              sorting={sorting}
+              onSortingChange={(u) => {
+                setSorting((prev) => (typeof u === "function" ? u(prev) : u));
+                setPage(1);
+              }}
+              columnVisibility={columnVisibility}
+              onColumnVisibilityChange={setColumnVisibility}
+              isRowSelected={(row) => selectedIds.includes(row.id) || detailApp?.id === row.id}
+              onRowClick={(row) => setDetailApp(row)}
+              onPageChange={(next) => {
+                setPage(next);
+                setSelectedIds([]);
+              }}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setSelectedIds([]);
+                setPage(1);
+              }}
+              isPending={listQuery.isPending}
+              isFetching={listQuery.isFetching}
+              emptyState={
+                <div className="flex flex-col items-center gap-2 py-4 text-center">
+                  <CalendarDays className="h-7 w-7 text-muted-foreground/60" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-foreground">
+                      No leave applications found
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Submit a leave request or adjust your status and date filters.
+                    </p>
+                  </div>
+                </div>
+              }
+            />
+          </div>
+        ) : effectiveTab === "setup" ? (
+          <LeaveSetupTab
+            employees={employeesQuery.data?.data ?? []}
+            onNotify={(text) => toast.success(text)}
+          />
+        ) : (
+          <LeavePoliciesTab onNotify={(text) => toast.success(text)} />
+        )}
+
+        {/* Floating Bulk Action Bar */}
+        {effectiveTab === "applications" && activeSelectedRows.length > 0 ? (
+          <section
+            aria-label="Bulk leave actions"
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
+          >
+            <span className="text-xs font-semibold text-foreground">
+              {activeSelectedRows.length} selected
+            </span>
+            <span className="h-4 w-px bg-border" aria-hidden="true" />
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              disabled={!canBatchApprove}
+              onClick={() =>
+                setDecisionDialog({
+                  mode: "approve",
+                  ids: activeSelectedRows.map((r) => r.id),
+                  title: `Approve ${activeSelectedRows.length} Leave Request${activeSelectedRows.length === 1 ? "" : "s"}`,
+                  description:
+                    "Each selected leave request will be approved independently. Failed items remain selected.",
+                })
+              }
+            >
+              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Approve
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              disabled={!canBatchDisapprove}
+              onClick={() =>
+                setDecisionDialog({
+                  mode: "disapprove",
+                  ids: activeSelectedRows.map((r) => r.id),
+                  title: `Disapprove ${activeSelectedRows.length} Leave Request${activeSelectedRows.length === 1 ? "" : "s"}`,
+                  description:
+                    "Each selected leave request will be disapproved independently with automatic credit release/restore.",
+                })
+              }
+            >
+              <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Disapprove
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 rounded-full px-2.5 text-xs"
+              onClick={() => setSelectedIds([])}
+            >
+              Clear
+            </Button>
+          </section>
+        ) : null}
+
+        <LeaveApplyDrawer
+          key={`lv-apply-${applyOpen ? "open" : "closed"}-${optionsQuery.data?.leaveTypes.length ?? 0}`}
+          open={applyOpen}
+          onOpenChange={setApplyOpen}
+          isAdmin={isAdmin}
+          canOpenApproverSetup={canOpenApproverSetup}
+          currentEmployee={optionsQuery.data?.currentEmployee ?? null}
+          employees={employeesQuery.data?.data ?? []}
+          leaveTypes={optionsQuery.data?.leaveTypes ?? []}
+          onOpenAdminTab={(tab) => setActiveTab(tab)}
+          onCreated={(code, days) => {
+            toast.success(`Submitted ${formatDays(days)} ${code} leave application.`);
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["leave"] }),
+              queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+            ]);
+          }}
+        />
+
+        <Dialog
+          open={decisionDialog !== null}
+          onOpenChange={(next) => {
+            if (!next && !decisionBusy) {
+              setDecisionDialog(null);
+              setDecisionRemarks("");
+            }
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{decisionDialog?.title}</DialogTitle>
+              <DialogDescription>{decisionDialog?.description}</DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-1.5">
+              <label htmlFor="lv-batch-remarks" className="text-xs font-medium text-foreground">
+                Remarks (Optional)
+              </label>
+              <textarea
+                id="lv-batch-remarks"
+                rows={3}
+                maxLength={5000}
+                value={decisionRemarks}
+                onChange={(e) => setDecisionRemarks(e.target.value)}
+                placeholder="Optional note recorded in the approval history..."
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={decisionBusy}
+                onClick={() => {
+                  setDecisionDialog(null);
+                  setDecisionRemarks("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant={decisionDialog?.mode === "disapprove" ? "destructive" : "default"}
+                size="sm"
+                disabled={decisionBusy}
+                onClick={() => void runDecisionBatch()}
+              >
+                {decisionBusy ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : null}
+                {decisionDialog?.mode === "approve"
+                  ? "Confirm Approve"
+                  : decisionDialog?.mode === "disapprove"
+                    ? "Confirm Disapprove"
+                    : "Confirm Cancel"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {effectiveTab === "applications" ? (
-        <div className="space-y-4">
-          {/* Balance Utilization Strip */}
-          {myCredits.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {myCredits.map((credit) => {
-                const denom = Math.max(credit.allocatedCredits, 0.01);
-                const usedPct = Math.min(100, (credit.usedCredits / denom) * 100);
-                const pendingPct = Math.min(100 - usedPct, (credit.pendingCredits / denom) * 100);
-                return (
-                  <div
-                    key={credit.id}
-                    className="rounded-xl border border-border bg-card p-3.5 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-foreground">
-                        {credit.leaveTypeName}
-                      </span>
-                      <Badge variant="blue">{credit.leaveTypeCode}</Badge>
-                    </div>
-                    <div className="mt-2 flex items-baseline justify-between">
-                      <p className="text-lg font-semibold tabular-nums text-foreground">
-                        {credit.availableCredits.toFixed(2)}
-                        <span className="ml-1 text-[11px] font-normal text-muted-foreground">
-                          avail
-                        </span>
-                      </p>
-                      <p className="text-[11px] tabular-nums text-muted-foreground">
-                        of {credit.allocatedCredits.toFixed(2)} d ({credit.year})
-                      </p>
-                    </div>
-                    <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="bg-emerald-500 transition-all"
-                        style={{ width: `${usedPct}%` }}
-                      />
-                      <div
-                        className="bg-amber-400 transition-all"
-                        style={{ width: `${pendingPct}%` }}
-                      />
-                    </div>
-                    <p className="mt-1.5 text-[10px] tabular-nums text-muted-foreground">
-                      {credit.usedCredits.toFixed(2)} used · {credit.pendingCredits.toFixed(2)}{" "}
-                      pending
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {/* Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <TabsList aria-label="Leave status filter">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "pending", label: "Pending" },
-                  { id: "approved", label: "Approved" },
-                  { id: "disapproved", label: "Disapproved" },
-                  { id: "cancelled", label: "Cancelled" },
-                ] as const
-              ).map((tab) => (
-                <TabsTrigger
-                  key={tab.id}
-                  active={statusFilter === tab.id}
-                  onClick={() => {
-                    setStatusFilter(tab.id);
-                    setSelectedIds([]);
-                    setPage(1);
-                  }}
-                >
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-64">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  ref={searchInputRef}
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search applicant, reason, leave type..."
-                  className="h-8 pl-8 text-xs"
-                />
-              </div>
-
-              <Popover
-                open={filterOpen}
-                onOpenChange={setFilterOpen}
-                className="w-72 p-3"
-                trigger={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5 text-xs"
-                    onClick={() => setFilterOpen((o) => !o)}
-                  >
-                    <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Filter</span>
-                    {filterCount > 0 ? (
-                      <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                        {filterCount}
-                      </Badge>
-                    ) : null}
-                  </Button>
-                }
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <PopoverLabel className="p-0">Leave Filters</PopoverLabel>
-                    {filterCount > 0 ? (
-                      <button
-                        type="button"
-                        className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
-                        onClick={() => {
-                          setLeaveTypeFilter("");
-                          setDateFrom("");
-                          setDateTo("");
-                          setPage(1);
-                        }}
-                      >
-                        Clear all
-                      </button>
-                    ) : null}
-                  </div>
-
-                  <div className="space-y-1">
-                    <label htmlFor="lv-flt-type" className="text-[11px] text-muted-foreground">
-                      Leave Type
-                    </label>
-                    <SelectMenu
-                      id="lv-flt-type"
-                      className="h-8 text-xs"
-                      value={leaveTypeFilter}
-                      onValueChange={(v) => {
-                        setLeaveTypeFilter(v);
-                        setPage(1);
-                      }}
-                      options={[
-                        { value: "", label: "All leave types" },
-                        ...(optionsQuery.data?.leaveTypes ?? []).map((lt) => ({
-                          value: String(lt.id),
-                          label: `${lt.code} — ${lt.name}`,
-                        })),
-                      ]}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <label htmlFor="lv-flt-from" className="text-[11px] text-muted-foreground">
-                        From
-                      </label>
-                      <DatePicker
-                        id="lv-flt-from"
-                        className="h-8 text-xs"
-                        placeholder="Start"
-                        value={dateFrom}
-                        onChange={(val) => {
-                          setDateFrom(val);
-                          setPage(1);
-                        }}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label htmlFor="lv-flt-to" className="text-[11px] text-muted-foreground">
-                        To
-                      </label>
-                      <DatePicker
-                        id="lv-flt-to"
-                        className="h-8 text-xs"
-                        placeholder="End"
-                        value={dateTo}
-                        onChange={(val) => {
-                          setDateTo(val);
-                          setPage(1);
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </Popover>
-
-              <ColumnVisibilityPopover
-                open={columnsOpen}
-                onOpenChange={setColumnsOpen}
-                options={COLUMN_OPTIONS}
-                columnVisibility={columnVisibility}
-                onToggle={(id) =>
-                  setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))
-                }
-                onReset={() => setColumnVisibility(DEFAULT_VISIBILITY)}
-              />
-            </div>
-          </div>
-
-          <ServerDataTable
-            data={rows}
-            columns={columns}
-            meta={meta}
-            sorting={sorting}
-            onSortingChange={(u) => {
-              setSorting((prev) => (typeof u === "function" ? u(prev) : u));
-              setPage(1);
-            }}
-            columnVisibility={columnVisibility}
-            onColumnVisibilityChange={setColumnVisibility}
-            onPageChange={(next) => {
-              setPage(next);
-              setSelectedIds([]);
-            }}
-            onPageSizeChange={(next) => {
-              setPageSize(next);
-              setSelectedIds([]);
-              setPage(1);
-            }}
-            isPending={listQuery.isPending}
-            isFetching={listQuery.isFetching}
-            emptyState={
-              <div className="flex flex-col items-center gap-2 py-4 text-center">
-                <CalendarDays className="h-7 w-7 text-muted-foreground/60" aria-hidden="true" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-foreground">No leave applications found</p>
-                  <p className="text-xs text-muted-foreground">
-                    Submit a leave request or adjust your status and date filters.
-                  </p>
-                </div>
-              </div>
-            }
-          />
-        </div>
-      ) : effectiveTab === "setup" ? (
-        <LeaveSetupTab
-          employees={employeesQuery.data?.data ?? []}
-          onNotify={(text) => setBanner({ tone: "success", text })}
+        <LeaveDetailDrawer
+          key={`lv-detail-${detailApp?.id ?? "none"}-${detailApp?.updatedAt ?? ""}`}
+          open={detailApp !== null}
+          onOpenChange={(next) => {
+            if (!next) setDetailApp(null);
+          }}
+          application={detailApp}
+          onMutated={(updated, text) => {
+            setDetailApp(updated);
+            toast.success(text);
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["leave"] }),
+              queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+            ]);
+          }}
         />
-      ) : (
-        <LeavePoliciesTab onNotify={(text) => setBanner({ tone: "success", text })} />
-      )}
-
-      {/* Floating Bulk Action Bar */}
-      {effectiveTab === "applications" && activeSelectedRows.length > 0 ? (
-        <section
-          aria-label="Bulk leave actions"
-          className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
-        >
-          <span className="text-xs font-semibold text-foreground">
-            {activeSelectedRows.length} selected
-          </span>
-          <span className="h-4 w-px bg-border" aria-hidden="true" />
-          <Button
-            type="button"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            disabled={!canBatchApprove}
-            onClick={() =>
-              setDecisionDialog({
-                mode: "approve",
-                ids: activeSelectedRows.map((r) => r.id),
-                title: `Approve ${activeSelectedRows.length} Leave Request${activeSelectedRows.length === 1 ? "" : "s"}`,
-                description:
-                  "Each selected leave request will be approved independently. Failed items remain selected.",
-              })
-            }
-          >
-            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Approve
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            disabled={!canBatchDisapprove}
-            onClick={() =>
-              setDecisionDialog({
-                mode: "disapprove",
-                ids: activeSelectedRows.map((r) => r.id),
-                title: `Disapprove ${activeSelectedRows.length} Leave Request${activeSelectedRows.length === 1 ? "" : "s"}`,
-                description:
-                  "Each selected leave request will be disapproved independently with automatic credit release/restore.",
-              })
-            }
-          >
-            <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Disapprove
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-full px-2.5 text-xs"
-            onClick={() => setSelectedIds([])}
-          >
-            Clear
-          </Button>
-        </section>
       ) : null}
-
-      <LeaveApplyDrawer
-        key={`lv-apply-${applyOpen ? "open" : "closed"}-${optionsQuery.data?.leaveTypes.length ?? 0}`}
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
-        isAdmin={isAdmin}
-        canOpenApproverSetup={canOpenApproverSetup}
-        currentEmployee={optionsQuery.data?.currentEmployee ?? null}
-        employees={employeesQuery.data?.data ?? []}
-        leaveTypes={optionsQuery.data?.leaveTypes ?? []}
-        onOpenAdminTab={(tab) => setActiveTab(tab)}
-        onCreated={(code, days) => {
-          setBanner({
-            tone: "success",
-            text: `Submitted ${formatDays(days)} ${code} leave application.`,
-          });
-          void queryClient.invalidateQueries({ queryKey: ["leave"] });
-        }}
-      />
-
-      <LeaveDetailDrawer
-        key={`lv-detail-${detailApp?.id ?? "none"}-${detailApp?.updatedAt ?? ""}`}
-        open={detailApp !== null}
-        onOpenChange={(next) => {
-          if (!next) setDetailApp(null);
-        }}
-        application={detailApp}
-        onMutated={(updated, text) => {
-          setDetailApp(updated);
-          setBanner({ tone: "success", text });
-          void queryClient.invalidateQueries({ queryKey: ["leave"] });
-        }}
-      />
-
-      <Dialog
-        open={decisionDialog !== null}
-        onOpenChange={(next) => {
-          if (!next && !decisionBusy) {
-            setDecisionDialog(null);
-            setDecisionRemarks("");
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{decisionDialog?.title}</DialogTitle>
-            <DialogDescription>{decisionDialog?.description}</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-1.5">
-            <label htmlFor="lv-batch-remarks" className="text-xs font-medium text-foreground">
-              Remarks (Optional)
-            </label>
-            <textarea
-              id="lv-batch-remarks"
-              rows={3}
-              maxLength={5000}
-              value={decisionRemarks}
-              onChange={(e) => setDecisionRemarks(e.target.value)}
-              placeholder="Optional note recorded in the approval history..."
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={decisionBusy}
-              onClick={() => {
-                setDecisionDialog(null);
-                setDecisionRemarks("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant={decisionDialog?.mode === "disapprove" ? "destructive" : "default"}
-              size="sm"
-              disabled={decisionBusy}
-              onClick={() => void runDecisionBatch()}
-            >
-              {decisionBusy ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
-              {decisionDialog?.mode === "approve"
-                ? "Confirm Approve"
-                : decisionDialog?.mode === "disapprove"
-                  ? "Confirm Disapprove"
-                  : "Confirm Cancel"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

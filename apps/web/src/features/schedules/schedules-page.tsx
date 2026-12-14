@@ -33,6 +33,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
@@ -251,43 +252,62 @@ export function SchedulesPage() {
 
   const createTemplateMutation = useMutation({
     mutationFn: (payload: CreateScheduleDto) => api.createSchedule(payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setTplDrawerOpen(false);
       setTplError(null);
+      toast.success("Schedule template created", { description: saved.name });
       await invalidateSchedules();
     },
-    onError: (err: Error) => setTplError(err.message),
+    onError: (err: Error) => {
+      setTplError(err.message);
+      toast.error("Failed to create schedule", { description: err.message });
+    },
   });
 
   const updateTemplateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: UpdateScheduleDto }) =>
       api.updateSchedule(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setTplDrawerOpen(false);
       setTplError(null);
+      toast.success("Schedule template updated", { description: saved.name });
       await invalidateSchedules();
     },
-    onError: (err: Error) => setTplError(err.message),
+    onError: (err: Error) => {
+      setTplError(err.message);
+      toast.error("Failed to update schedule", { description: err.message });
+    },
   });
 
   const deleteTemplateMutation = useMutation({
     mutationFn: (id: number) => api.deleteSchedule(id),
     onSuccess: async () => {
+      const deletedName = deleteTemplateTarget?.name;
       setDeleteTemplateTarget(null);
       setDeleteTemplateError(null);
+      toast.success("Schedule template deleted", { description: deletedName });
       await invalidateSchedules();
     },
-    onError: (err: Error) => setDeleteTemplateError(err.message),
+    onError: (err: Error) => {
+      setDeleteTemplateError(err.message);
+      toast.error("Failed to delete schedule", { description: err.message });
+    },
   });
 
   const batchAssignMutation = useMutation({
     mutationFn: (payload: BatchAssignScheduleDto) => api.batchAssignSchedule(payload),
-    onSuccess: async () => {
+    onSuccess: async (created) => {
       setAsgnDrawerOpen(false);
       setAsgnError(null);
+      toast.success("Schedule assigned", {
+        description: `Assigned schedule to ${created.length} employee${created.length === 1 ? "" : "s"}.`,
+      });
       await invalidateSchedules();
     },
-    onError: (err: Error) => setAsgnError(err.message),
+    onError: (err: Error) => {
+      setAsgnError(err.message);
+      toast.error("Failed to assign schedule", { description: err.message });
+    },
   });
 
   const updateAssignmentMutation = useMutation({
@@ -296,9 +316,13 @@ export function SchedulesPage() {
     onSuccess: async () => {
       setAsgnDrawerOpen(false);
       setAsgnError(null);
+      toast.success("Schedule assignment updated");
       await invalidateSchedules();
     },
-    onError: (err: Error) => setAsgnError(err.message),
+    onError: (err: Error) => {
+      setAsgnError(err.message);
+      toast.error("Failed to update assignment", { description: err.message });
+    },
   });
 
   const deleteAssignmentMutation = useMutation({
@@ -306,9 +330,13 @@ export function SchedulesPage() {
     onSuccess: async () => {
       setDeleteAsgnTarget(null);
       setDeleteAsgnError(null);
+      toast.success("Schedule assignment deleted");
       await invalidateSchedules();
     },
-    onError: (err: Error) => setDeleteAsgnError(err.message),
+    onError: (err: Error) => {
+      setDeleteAsgnError(err.message);
+      toast.error("Failed to delete assignment", { description: err.message });
+    },
   });
 
   const templateColumns = useMemo<ServerColumnDef<ScheduleRecord>[]>(

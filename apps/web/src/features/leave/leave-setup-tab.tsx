@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import {
   Table,
   TableBody,
@@ -86,8 +87,11 @@ function LeaveTypeDrawer({
       );
       onOpenChange(false);
     },
-    onError: (err) =>
-      setFormError(err instanceof Error ? err.message : "Failed to save leave type"),
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to save leave type";
+      setFormError(message);
+      toast.error("Failed to save leave type", { description: message });
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => {
@@ -286,7 +290,11 @@ function UpsertCreditDrawer({
       );
       onOpenChange(false);
     },
-    onError: (err) => setFormError(err instanceof Error ? err.message : "Failed to save credit"),
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to save credit";
+      setFormError(message);
+      toast.error("Failed to save leave credit", { description: message });
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => {
@@ -479,7 +487,11 @@ function BulkAllocateDrawer({
       );
       onOpenChange(false);
     },
-    onError: (err) => setFormError(err instanceof Error ? err.message : "Bulk allocation failed"),
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Bulk allocation failed";
+      setFormError(message);
+      toast.error("Bulk allocation failed", { description: message });
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => {
@@ -829,6 +841,9 @@ export function LeaveSetupTab({
       setDeleteTypeTarget(null);
       if (t) onNotify(`Deleted leave type ${t.code} (${t.name}).`);
       void queryClient.invalidateQueries({ queryKey: ["leave"] });
+    },
+    onError: (err: Error) => {
+      toast.error("Failed to delete leave type", { description: err.message });
     },
   });
 

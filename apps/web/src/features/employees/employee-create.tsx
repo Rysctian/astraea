@@ -15,6 +15,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type ApiEmployee, api } from "@/lib/api";
 import { EmployeeFormSections } from "./employee-form-sections";
@@ -55,6 +56,9 @@ export function EmployeeCreateDrawer({
       form.reset(createEmptyEmployeeForm());
       setServerError(null);
       setActiveTab("personal");
+      toast.success("Employee onboarded", {
+        description: `${detail.employee.firstName} ${detail.employee.lastName} (${detail.employee.employeeId}) created.`,
+      });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["employees"] }),
         queryClient.invalidateQueries({ queryKey: ["users"] }),
@@ -66,6 +70,7 @@ export function EmployeeCreateDrawer({
     },
     onError: (err: Error) => {
       setServerError(err.message);
+      toast.error("Failed to create employee", { description: err.message });
     },
   });
 
@@ -79,6 +84,9 @@ export function EmployeeCreateDrawer({
       if (firstErrorTab) {
         setActiveTab(firstErrorTab);
       }
+      toast.error("Please check required fields", {
+        description: "Review the highlighted inputs before saving.",
+      });
     },
   );
 

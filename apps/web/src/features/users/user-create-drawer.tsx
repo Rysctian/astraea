@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/drawer";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 
 export function UserCreateDrawer({
@@ -35,14 +36,18 @@ export function UserCreateDrawer({
 
   const createMutation = useMutation({
     mutationFn: api.createUser,
-    onSuccess: async () => {
+    onSuccess: async (user) => {
       form.reset();
       setServerError(null);
       onOpenChange(false);
+      toast.success("User created", {
+        description: `${user.name} (${user.email}) added to workspace.`,
+      });
       await queryClient.invalidateQueries({ queryKey: ["users"] });
     },
     onError: (err: Error) => {
       setServerError(err.message);
+      toast.error("Failed to create user", { description: err.message });
     },
   });
 

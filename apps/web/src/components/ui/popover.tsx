@@ -27,7 +27,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-black/[0.04] outline-hidden transition-[opacity,transform] duration-150 data-[state=closed]:opacity-0 data-[state=open]:opacity-100 dark:ring-white/[0.06]",
+          "menu-surface z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-xl border border-border/80 bg-popover p-3 text-popover-foreground shadow-[0_12px_32px_-8px_rgba(15,23,42,0.12),0_2px_6px_-1px_rgba(15,23,42,0.05)] outline-hidden",
           className,
         )}
         {...props}
@@ -60,7 +60,7 @@ export function Popover({
   return (
     <PopoverRoot open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align={align} side={side} className={cn("min-w-48 w-auto p-1.5", className)}>
+      <PopoverContent align={align} side={side} className={cn("min-w-48 w-auto p-2", className)}>
         {children}
       </PopoverContent>
     </PopoverRoot>
@@ -71,10 +71,7 @@ export function PopoverLabel({ className, ...props }: HTMLAttributes<HTMLDivElem
   return (
     <div
       data-slot="popover-label"
-      className={cn(
-        "px-2 py-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase",
-        className,
-      )}
+      className={cn("px-2 py-1.5 text-[11px] font-medium text-muted-foreground", className)}
       {...props}
     />
   );
@@ -84,7 +81,7 @@ export function PopoverSeparator({ className, ...props }: HTMLAttributes<HTMLDiv
   return (
     <div
       data-slot="popover-separator"
-      className={cn("-mx-1.5 my-1.5 h-px bg-border", className)}
+      className={cn("-mx-2 my-1.5 h-px bg-border/80", className)}
       {...props}
     />
   );

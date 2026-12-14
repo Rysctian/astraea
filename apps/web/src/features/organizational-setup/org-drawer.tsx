@@ -22,6 +22,7 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { type ApiEmployee, api } from "@/lib/api";
 import {
   buildOrgPayload,
@@ -66,13 +67,20 @@ export function OrgEntityDrawer({
       editingRecord
         ? api.updateOrgEntity(entity, editingRecord.id, payload)
         : api.createOrgEntity(entity, payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setServerError(null);
       onOpenChange(false);
+      const label = "title" in saved ? saved.title : saved.name;
+      const entityLabel = tabMeta?.singular ?? "Record";
+      toast.success(editingRecord ? `${entityLabel} updated` : `${entityLabel} created`, {
+        description: `${saved.code} — ${label}`,
+      });
       await queryClient.invalidateQueries({ queryKey: ["organization"] });
     },
     onError: (err: Error) => {
       setServerError(err.message);
+      const entityLabel = (tabMeta?.singular ?? "record").toLowerCase();
+      toast.error(`Failed to save ${entityLabel}`, { description: err.message });
     },
   });
 

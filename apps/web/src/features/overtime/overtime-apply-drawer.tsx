@@ -4,17 +4,7 @@ import {
 } from "@starter/shared";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Check,
-  Loader2,
-  Plus,
-  Search,
-  Trash2,
-  UserCheck,
-  X,
-} from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Loader2, Plus, Trash2, UserCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
@@ -29,12 +19,13 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { EmployeeMultiSelectPopover } from "@/components/ui/employee-multi-select";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TimePicker } from "@/components/ui/time-picker";
 import { type ApiEmployee, ApiError, api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { getInitials } from "../approver-setup/approver-setup-utils";
 import {
   distributeBreakAcrossSlots,
   formatDurationHoursMinutes,
@@ -83,7 +74,6 @@ export function OvertimeApplyDrawer({
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>(() =>
     currentEmployee ? [currentEmployee.employeeId] : [],
   );
-  const [empSearch, setEmpSearch] = useState("");
   const [breakPreset, setBreakPreset] = useState<BreakPreset>("0");
   const [customBreakText, setCustomBreakText] = useState("00:30");
   const [serverError, setServerError] = useState<string | null>(null);
@@ -118,21 +108,6 @@ export function OvertimeApplyDrawer({
     [watchedSlots, totalBreakSeconds],
   );
 
-  const employeeById = useMemo(() => new Map(employees.map((e) => [e.employeeId, e])), [employees]);
-
-  const filteredEmployees = useMemo(() => {
-    const term = empSearch.trim().toLowerCase();
-    if (!term) return employees;
-    return employees.filter((e) => {
-      const fullName = `${e.firstName} ${e.lastName}`.toLowerCase();
-      return (
-        fullName.includes(term) ||
-        e.employeeId.toLowerCase().includes(term) ||
-        (e.department ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [employees, empSearch]);
-
   const submitMutation = useMutation({
     mutationFn: (payload: CreateOvertimeApplicationDto) => api.createOvertimeApplications(payload),
     onSuccess: (res) => {
@@ -140,23 +115,17 @@ export function OvertimeApplyDrawer({
       onOpenChange(false);
     },
     onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to submit overtime request";
       if (err instanceof ApiError && err.code === "MISSING_APPROVER_SETUP") {
         setMissingApproverLink(true);
         setServerError(err.message);
       } else {
         setMissingApproverLink(false);
-        setServerError(err instanceof Error ? err.message : "Failed to submit overtime request");
+        setServerError(message);
       }
+      toast.error("Could not submit overtime request", { description: message });
     },
   });
-
-  const toggleEmployee = (empId: string) => {
-    setSelectedEmployeeIds((prev) =>
-      prev.includes(empId) ? prev.filter((id) => id !== empId) : [...prev, empId],
-    );
-    setServerError(null);
-    setMissingApproverLink(false);
-  };
 
   const onSubmit = form.handleSubmit((values) => {
     setServerError(null);
@@ -253,119 +222,38 @@ export function OvertimeApplyDrawer({
             {/* Applicant Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-foreground">
+                <label htmlFor="ot-target-emps" className="text-xs font-semibold text-foreground">
                   {isAdmin ? "Target Employee(s)" : "Applicant"}
-                </p>
-                {isAdmin ? (
-                  <div className="flex items-center gap-2">
-                    <Badge variant="blue">{selectedEmployeeIds.length} selected</Badge>
-                    {selectedEmployeeIds.length > 0 ? (
-                      <button
-                        type="button"
-                        className="cursor-pointer text-[11px] font-medium text-muted-foreground hover:text-foreground"
-                        onClick={() => setSelectedEmployeeIds([])}
-                      >
-                        Clear
-                      </button>
-                    ) : null}
-                  </div>
+                </label>
+                {isAdmin && selectedEmployeeIds.length > 0 ? (
+                  <button
+                    type="button"
+                    className="cursor-pointer text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setSelectedEmployeeIds([]);
+                      setServerError(null);
+                      setMissingApproverLink(false);
+                    }}
+                  >
+                    Clear
+                  </button>
                 ) : null}
               </div>
 
               {isAdmin ? (
-                <div className="space-y-2">
-                  {selectedEmployeeIds.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/20 p-2">
-                      {selectedEmployeeIds.slice(0, 6).map((id) => {
-                        const emp = employeeById.get(id);
-                        const label = emp ? `${emp.firstName} ${emp.lastName}` : id;
-                        return (
-                          <span
-                            key={id}
-                            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground"
-                          >
-                            <span>{label}</span>
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              {id}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${label}`}
-                              onClick={() => toggleEmployee(id)}
-                              className="cursor-pointer text-muted-foreground hover:text-foreground"
-                            >
-                              <X className="h-3 w-3" aria-hidden="true" />
-                            </button>
-                          </span>
-                        );
-                      })}
-                      {selectedEmployeeIds.length > 6 ? (
-                        <Badge variant="neutral">+{selectedEmployeeIds.length - 6} more</Badge>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  <div className="overflow-hidden rounded-xl border border-border bg-background">
-                    <div className="border-b border-border p-2">
-                      <div className="relative">
-                        <Search
-                          className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <Input
-                          value={empSearch}
-                          onChange={(e) => setEmpSearch(e.target.value)}
-                          placeholder="Search employees for single or batch overtime filing..."
-                          className="h-8 pl-8 text-xs"
-                        />
-                      </div>
-                    </div>
-                    <div className="max-h-36 divide-y divide-border/60 overflow-y-auto">
-                      {filteredEmployees.map((emp) => {
-                        const checked = selectedEmployeeIds.includes(emp.employeeId);
-                        const fullName = `${emp.firstName} ${emp.lastName}`;
-                        return (
-                          <button
-                            key={emp.employeeId}
-                            type="button"
-                            onClick={() => toggleEmployee(emp.employeeId)}
-                            className={cn(
-                              "flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left transition-colors",
-                              checked ? "bg-primary/[0.06]" : "hover:bg-muted/40",
-                            )}
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span
-                                className={cn(
-                                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                                  checked
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-input bg-background",
-                                )}
-                              >
-                                {checked ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
-                              </span>
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                                {getInitials(fullName)}
-                              </span>
-                              <span className="truncate text-xs font-medium text-foreground">
-                                {fullName}
-                              </span>
-                              <span className="font-mono text-[11px] text-muted-foreground">
-                                {emp.employeeId}
-                              </span>
-                            </div>
-                            {emp.department ? (
-                              <span className="hidden text-[11px] text-muted-foreground sm:inline">
-                                {emp.department}
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
+                <EmployeeMultiSelectPopover
+                  id="ot-target-emps"
+                  employees={employees}
+                  value={selectedEmployeeIds}
+                  onChange={(next) => {
+                    setSelectedEmployeeIds(next);
+                    setServerError(null);
+                    setMissingApproverLink(false);
+                  }}
+                  placeholder="Select employee(s) for overtime filing..."
+                  searchPlaceholder="Search employees by name, ID, or department..."
+                  maxVisibleChips={6}
+                />
               ) : (
                 <div className="flex items-center gap-2.5 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5">
                   <UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />

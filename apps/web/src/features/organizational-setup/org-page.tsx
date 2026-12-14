@@ -12,8 +12,10 @@ import {
   ServerDataTable,
 } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
+import { KpiStrip } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
@@ -156,10 +158,14 @@ export function OrganizationalSetupPage() {
     mutationFn: (id: number) => api.deleteOrgEntity(activeEntity, id),
     onSuccess: async () => {
       setDeleteError(null);
+      const entityLabel = activeTabMeta?.singular ?? "Record";
+      toast.success(`${entityLabel} deleted`);
       await queryClient.invalidateQueries({ queryKey: ["organization"] });
     },
     onError: (err: Error) => {
       setDeleteError(err.message);
+      const entityLabel = (activeTabMeta?.singular ?? "record").toLowerCase();
+      toast.error(`Failed to delete ${entityLabel}`, { description: err.message });
     },
   });
 
@@ -342,9 +348,7 @@ export function OrganizationalSetupPage() {
     <div className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4 px-6 pb-4 pt-5">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-foreground">
-            Organizational Setup
-          </h1>
+          <h1 className="text-[22px]  tracking-tight text-foreground">Organizational Setup</h1>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             Manage offices, departments, divisions, sections, positions, and reporting-line
             templates.
@@ -366,7 +370,7 @@ export function OrganizationalSetupPage() {
           <Button
             type="button"
             size="sm"
-            className="h-8.5 gap-1.5 rounded-md px-3 text-[13px] font-medium"
+            className="h-7 gap-1.5 rounded-md px-3 text-[13px] font-medium"
             onClick={() => {
               setEditingRecord(null);
               setDrawerOpen(true);
@@ -378,36 +382,26 @@ export function OrganizationalSetupPage() {
         </div>
       </div>
 
-      {/* 6-card KPI Summary Strip */}
-      <div className="grid grid-cols-2 gap-2.5 px-6 pb-4 md:grid-cols-3 lg:grid-cols-6">
-        {ORG_TABS.map((tab) => {
-          const counts = summaryQuery.data?.[tab.entity];
-          const selected = viewMode === "table" && activeEntity === tab.entity;
-          return (
-            <button
-              key={tab.entity}
-              type="button"
-              onClick={() => switchEntity(tab.entity)}
-              className={`flex cursor-pointer flex-col rounded-lg border p-3 text-left transition-colors ${
-                selected
-                  ? "border-primary bg-primary/[0.04] ring-1 ring-primary/20"
-                  : "border-border bg-card hover:bg-muted/40"
-              }`}
-            >
-              <span className="truncate text-[11px] font-medium text-muted-foreground">
-                {tab.label}
-              </span>
-              <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                <span className="text-lg font-semibold text-foreground tabular-nums">
-                  {counts?.total ?? 0}
-                </span>
-                <span className="text-[11px] text-emerald-600 tabular-nums dark:text-emerald-400">
-                  {counts?.active ?? 0} active
-                </span>
-              </div>
-            </button>
-          );
-        })}
+      {/* Northstar hairline-divided 6-column KPI Summary Strip */}
+      <div className="mb-4">
+        <KpiStrip
+          items={ORG_TABS.map((tab) => {
+            const counts = summaryQuery.data?.[tab.entity];
+            const total = counts?.total ?? 0;
+            const active = counts?.active ?? 0;
+            return {
+              id: tab.entity,
+              label: tab.label,
+              value: total,
+              delta: {
+                text: `${active} active`,
+                tone: active > 0 ? "positive" : "neutral",
+              },
+              active: viewMode === "table" && activeEntity === tab.entity,
+              onClick: () => switchEntity(tab.entity),
+            };
+          })}
+        />
       </div>
 
       {viewMode === "tree" ? (

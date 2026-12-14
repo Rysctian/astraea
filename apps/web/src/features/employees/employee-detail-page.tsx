@@ -2,11 +2,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { HRIS_REFERENCES, updateEmployeeSchema } from "@starter/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Loader2, Pencil, UserCheck, X } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Pencil, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GradientAvatar } from "@/components/ui/kpi-strip";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { LinkedAccountCard, ScheduleLeaveSummaryTab } from "./employee-detail-tabs";
@@ -37,7 +39,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const [activeTab, setActiveTab] = useState<DetailTab>("personal");
   const [isEditing, setIsEditing] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ["employees", employeeId],
@@ -73,7 +74,9 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       form.reset(employeeToFormValues(updated.employee));
       setIsEditing(false);
       setServerError(null);
-      setSavedNotice("Profile and linked user account synchronized.");
+      toast.success("Employee profile saved", {
+        description: "Profile and linked user account synchronized.",
+      });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["employees"] }),
         queryClient.invalidateQueries({ queryKey: ["users"] }),
@@ -81,13 +84,13 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     },
     onError: (err: Error) => {
       setServerError(err.message);
+      toast.error("Failed to save profile", { description: err.message });
     },
   });
 
   const onSubmit = form.handleSubmit(
     (values) => {
       setServerError(null);
-      setSavedNotice(null);
       updateMutation.mutate(normalizeEmployeePayload(values));
     },
     (errors) => {
@@ -95,6 +98,9 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       if (errorTab) {
         setActiveTab(errorTab);
       }
+      toast.error("Please check required fields", {
+        description: "Review the highlighted inputs before saving.",
+      });
     },
   );
 
@@ -154,9 +160,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-base font-semibold text-primary ring-1 ring-primary/20">
-              {initials}
-            </div>
+            <GradientAvatar
+              seed={employee.employeeId}
+              initials={initials}
+              size="md"
+              className="h-11 w-11 text-sm"
+            />
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-semibold tracking-tight text-foreground">{fullName}</h1>
@@ -228,7 +237,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  setSavedNotice(null);
                   setIsEditing(true);
                   if (activeTab === "schedule") {
                     setActiveTab("personal");
@@ -270,13 +278,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
             className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive"
           >
             {serverError}
-          </div>
-        ) : null}
-
-        {savedNotice ? (
-          <div className="mb-4 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{savedNotice}</span>
           </div>
         ) : null}
 

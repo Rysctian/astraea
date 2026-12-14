@@ -23,14 +23,11 @@ export class SessionAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedFastifyRequest>();
     const token = request.cookies?.[SESSION_COOKIE_NAME];
 
-    if (!token) {
-      throw new UnauthorizedException("Authentication required");
-    }
+    if (!token) throw new UnauthorizedException("Authentication required");
 
     const user = await this.authService.getSessionUser(token);
-    if (!user) {
-      throw new UnauthorizedException("Session expired or invalid");
-    }
+
+    if (!user) throw new UnauthorizedException("Session expired or invalid");
 
     request.authUser = user;
     return true;

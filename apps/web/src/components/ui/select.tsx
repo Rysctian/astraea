@@ -9,7 +9,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
       <select
         data-slot="select"
         className={cn(
-          "flex h-9 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-input bg-background py-1 pr-8 pl-3 text-xs font-medium text-foreground shadow-2xs transition-[color,box-shadow,border-color] hover:bg-accent/35 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-9 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-border bg-background py-1 pr-8 pl-3 text-xs font-medium text-foreground transition-[color,box-shadow,border-color] hover:border-input hover:bg-muted/35 focus-visible:border-foreground/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-foreground/8 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}
@@ -59,10 +59,10 @@ export function SelectMenu({
           aria-expanded={open}
           data-state={open ? "open" : "closed"}
           className={cn(
-            "inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-background px-3 py-1.5 text-left text-xs font-medium text-foreground shadow-2xs transition-all duration-150 hover:bg-accent/35 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-background px-3 py-1.5 text-left text-xs font-medium text-foreground transition-all duration-150 hover:border-input hover:bg-muted/35 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
             open
-              ? "border-primary ring-3 ring-primary/20"
-              : "border-input focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20",
+              ? "border-foreground/40 ring-3 ring-foreground/8"
+              : "border-border focus-visible:border-foreground/40 focus-visible:ring-3 focus-visible:ring-foreground/8",
             className,
           )}
         >
@@ -81,7 +81,7 @@ export function SelectMenu({
 
       <PopoverContent
         align={align}
-        className="max-h-72 min-w-[var(--radix-popover-trigger-width)] w-auto overflow-y-auto rounded-xl border border-border/80 bg-popover p-1.5 shadow-lg ring-1 ring-black/[0.04] dark:ring-white/[0.06]"
+        className="menu-surface max-h-72 min-w-[var(--radix-popover-trigger-width)] w-auto overflow-y-auto rounded-xl border border-border/80 bg-popover p-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.12),0_2px_6px_-1px_rgba(15,23,42,0.05)]"
       >
         <div role="listbox" className="flex flex-col gap-0.5">
           {options.map((opt) => {
@@ -97,15 +97,15 @@ export function SelectMenu({
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
+                  "flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
                   isSelected
-                    ? "bg-accent/60 font-medium text-foreground"
-                    : "text-foreground/85 hover:bg-accent hover:text-foreground",
+                    ? "bg-muted font-medium text-foreground"
+                    : "text-foreground/85 hover:bg-muted/60 hover:text-foreground",
                 )}
               >
                 <span className="truncate">{opt.label}</span>
                 {isSelected ? (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-foreground/80" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
                 ) : null}
               </button>
             );

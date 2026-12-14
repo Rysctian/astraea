@@ -133,10 +133,17 @@ describe("OvertimePage", () => {
     );
 
     expect(await screen.findByText("Jane Doe")).toBeInTheDocument();
-    expect(screen.getByText("2h 0m")).toBeInTheDocument();
+    expect(screen.getAllByText("2h 0m").length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole("button", { name: /select overtime request #42/i }));
     expect(await screen.findByText("1 selected")).toBeInTheDocument();
+
+    // Non-modal Northstar Inspector opens on row click without blocking the page
+    fireEvent.click(screen.getByRole("button", { name: /view overtime #42/i }));
+    expect(
+      await screen.findByRole("complementary", { name: /record inspector/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
 
     fireEvent.click(screen.getByRole("button", { name: /apply overtime/i }));
     expect(await screen.findByText(/file structured overtime slots/i)).toBeInTheDocument();

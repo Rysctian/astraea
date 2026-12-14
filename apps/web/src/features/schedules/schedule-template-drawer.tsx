@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TimePicker } from "@/components/ui/time-picker";
 import {
   COMMON_TIMEZONES,
@@ -189,6 +190,8 @@ export function ScheduleTemplateDrawer({
           : d,
       ),
     );
+    const dayName = ISO_WEEKDAYS.find((w) => w.dayOfWeek === dayOfWeek)?.label ?? "day";
+    toast.success(`Pasted schedule to ${dayName}`);
   };
 
   const onSubmit = form.handleSubmit((header) => {
@@ -410,12 +413,16 @@ export function ScheduleTemplateDrawer({
                             variant="ghost"
                             size="sm"
                             className="h-7 px-2 text-[11px]"
-                            onClick={() =>
+                            onClick={() => {
                               setCopiedDay({
                                 isRestDay: day.isRestDay,
                                 slots: day.slots.map((s) => ({ ...s })),
-                              })
-                            }
+                              });
+                              const dayName =
+                                ISO_WEEKDAYS.find((w) => w.dayOfWeek === day.dayOfWeek)?.label ??
+                                "Day";
+                              toast.info(`Copied ${dayName} schedule`);
+                            }}
                           >
                             <Clipboard className="mr-1 h-3 w-3" aria-hidden="true" />
                             Copy

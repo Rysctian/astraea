@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
 import { CutOffDrawer, type CutOffDrawerMode } from "./cut-off-drawer";
@@ -130,33 +131,46 @@ export function CutOffsPage() {
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateCutOffDto) => api.createCutOff(payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setDrawerOpen(false);
       setDrawerError(null);
+      toast.success("Cut-off calendar created", { description: saved.name });
       await invalidateCutOffs();
     },
-    onError: (err: Error) => setDrawerError(err.message),
+    onError: (err: Error) => {
+      setDrawerError(err.message);
+      toast.error("Failed to create cut-off", { description: err.message });
+    },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: CreateCutOffDto }) =>
       api.updateCutOff(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setDrawerOpen(false);
       setDrawerError(null);
+      toast.success("Cut-off calendar updated", { description: saved.name });
       await invalidateCutOffs();
     },
-    onError: (err: Error) => setDrawerError(err.message),
+    onError: (err: Error) => {
+      setDrawerError(err.message);
+      toast.error("Failed to update cut-off", { description: err.message });
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteCutOff(id),
     onSuccess: async () => {
+      const deletedName = deleteTarget?.name;
       setDeleteTarget(null);
       setDeleteError(null);
+      toast.success("Cut-off calendar deleted", { description: deletedName });
       await invalidateCutOffs();
     },
-    onError: (err: Error) => setDeleteError(err.message),
+    onError: (err: Error) => {
+      setDeleteError(err.message);
+      toast.error("Failed to delete cut-off", { description: err.message });
+    },
   });
 
   const activeFilterCount =

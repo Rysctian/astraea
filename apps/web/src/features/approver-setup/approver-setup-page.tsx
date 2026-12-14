@@ -7,7 +7,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import type { ColumnVisibilityState, SortingState } from "@tanstack/react-table";
 import {
   ArrowRight,
-  CheckCircle2,
   Eye,
   GitBranch,
   Pencil,
@@ -26,6 +25,8 @@ import {
 } from "@/components/ui/data-table";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { GradientAvatar } from "@/components/ui/kpi-strip";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
@@ -69,7 +70,6 @@ export function ApproverSetupPage({
   const [drawerMode, setDrawerMode] = useState<ApproverDrawerMode>("create");
   const [activeWorkflow, setActiveWorkflow] = useState<ApproverWorkflowGroupRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApproverWorkflowGroupRecord | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const accessQuery = useQuery({
     queryKey: ["rbac", "me"],
@@ -134,11 +134,14 @@ export function ApproverSetupPage({
       const target = deleteTarget;
       setDeleteTarget(null);
       if (target) {
-        setToastMessage(
-          `Removed ${APPLICATION_TYPE_META[target.applicationType].label} workflow template for ${target.employeeName}.`,
-        );
+        toast.success("Approval workflow removed", {
+          description: `Removed ${APPLICATION_TYPE_META[target.applicationType].label} workflow template for ${target.employeeName}.`,
+        });
       }
       void queryClient.invalidateQueries({ queryKey: ["approver-setup"] });
+    },
+    onError: (err: Error) => {
+      toast.error("Failed to delete workflow", { description: err.message });
     },
   });
 
@@ -153,9 +156,11 @@ export function ApproverSetupPage({
           const item = row.original;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                {getInitials(item.employeeName)}
-              </span>
+              <GradientAvatar
+                seed={item.employeeId}
+                initials={getInitials(item.employeeName)}
+                size="sm"
+              />
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-foreground">{item.employeeName}</p>
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
@@ -326,25 +331,6 @@ export function ApproverSetupPage({
         ) : null}
       </div>
 
-      {toastMessage ? (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
-        >
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{toastMessage}</span>
-          </span>
-          <button
-            type="button"
-            className="cursor-pointer text-[11px] font-medium hover:underline"
-            onClick={() => setToastMessage(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
       {/* Application Type Filter Tabs + Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabsList aria-label="Filter by application type">
@@ -444,7 +430,7 @@ export function ApproverSetupPage({
         defaultApplicationType={initialApplicationType}
         employees={employeesQuery.data?.data ?? []}
         onSaved={(msg) => {
-          setToastMessage(msg);
+          toast.success("Approval workflow saved", { description: msg });
           void queryClient.invalidateQueries({ queryKey: ["approver-setup"] });
         }}
       />

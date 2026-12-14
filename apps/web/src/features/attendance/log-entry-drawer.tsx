@@ -1,13 +1,6 @@
 import type { CreateManualLogDto, ImportLogsRowError } from "@starter/shared";
 import { useMutation } from "@tanstack/react-query";
-import {
-  CheckCircle2,
-  Download,
-  FileSpreadsheet,
-  Loader2,
-  ShieldAlert,
-  Upload,
-} from "lucide-react";
+import { Download, FileSpreadsheet, Loader2, ShieldAlert, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/calendar";
@@ -21,6 +14,7 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TimePicker } from "@/components/ui/time-picker";
 import { type ApiEmployee, ApiError, api } from "@/lib/api";
@@ -52,18 +46,16 @@ export function LogEntryDrawer({
   const [pmIn, setPmIn] = useState("");
   const [pmOut, setPmOut] = useState("17:00");
   const [manualError, setManualError] = useState<string | null>(null);
-  const [manualSuccess, setManualSuccess] = useState<string | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importRowErrors, setImportRowErrors] = useState<ImportLogsRowError[]>([]);
-  const [importSuccess, setImportSuccess] = useState<string | null>(null);
 
   const manualMutation = useMutation({
     mutationFn: (payload: CreateManualLogDto) => api.createManualLogs(payload),
     onError: (err: Error) => {
-      setManualSuccess(null);
       setManualError(err.message);
+      toast.error("Failed to save attendance log", { description: err.message });
     },
   });
 
@@ -73,25 +65,24 @@ export function LogEntryDrawer({
       setImportError(null);
       setImportRowErrors([]);
       setSelectedFile(null);
-      setImportSuccess(
-        `Processed ${res.totalRows} row(s): inserted ${res.insertedCount} punch(es), skipped ${res.skippedCount} duplicate(s).`,
-      );
+      toast.success("Attendance logs imported", {
+        description: `Processed ${res.totalRows} row(s): inserted ${res.insertedCount} punch(es), skipped ${res.skippedCount} duplicate(s).`,
+      });
       await onSaved();
     },
     onError: (err: Error) => {
-      setImportSuccess(null);
       setImportError(err.message);
       if (err instanceof ApiError && err.rowErrors) {
         setImportRowErrors(err.rowErrors);
       } else {
         setImportRowErrors([]);
       }
+      toast.error("Import failed", { description: err.message });
     },
   });
 
   const submitManual = (keepOpen: boolean) => {
     setManualError(null);
-    setManualSuccess(null);
     if (!employeeId) {
       setManualError("Select an employee first.");
       return;
@@ -118,11 +109,10 @@ export function LogEntryDrawer({
         onSuccess: async (res) => {
           setManualError(null);
           await onSaved();
-          if (keepOpen) {
-            setManualSuccess(
-              `Saved ${res.insertedCount} punch${res.insertedCount === 1 ? "" : "es"}${res.skippedCount > 0 ? ` (${res.skippedCount} duplicate skipped)` : ""}. Ready for next entry.`,
-            );
-          } else {
+          toast.success("Attendance log saved", {
+            description: `Saved ${res.insertedCount} punch${res.insertedCount === 1 ? "" : "es"}${res.skippedCount > 0 ? ` (${res.skippedCount} duplicate skipped)` : ""}.${keepOpen ? " Ready for next entry." : ""}`,
+          });
+          if (!keepOpen) {
             onOpenChange(false);
           }
         },
@@ -162,13 +152,6 @@ export function LogEntryDrawer({
                   >
                     <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{manualError}</span>
-                  </div>
-                ) : null}
-
-                {manualSuccess ? (
-                  <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{manualSuccess}</span>
                   </div>
                 ) : null}
 
@@ -307,13 +290,6 @@ export function LogEntryDrawer({
                   </div>
                 ) : null}
 
-                {importSuccess ? (
-                  <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{importSuccess}</span>
-                  </div>
-                ) : null}
-
                 <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/15 px-6 py-10 text-center">
                   <FileSpreadsheet className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
                   <div className="space-y-1">
@@ -337,7 +313,6 @@ export function LogEntryDrawer({
                       setSelectedFile(f);
                       setImportError(null);
                       setImportRowErrors([]);
-                      setImportSuccess(null);
                     }}
                   />
                   <Button

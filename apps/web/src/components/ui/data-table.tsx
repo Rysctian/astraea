@@ -33,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export const serverTableFeatures = tableFeatures({
   columnVisibilityFeature,
@@ -71,12 +72,12 @@ export function ColumnVisibilityPopover({
       trigger={
         <Button
           type="button"
-          variant={open ? "secondary" : "ghost"}
+          variant={open ? "secondary" : "outline"}
           size="sm"
           className={
             open
               ? "h-8 gap-1.5 px-2.5 text-xs font-medium text-foreground"
-              : "h-8 gap-1.5 px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground"
+              : "h-8 gap-1.5 border-border px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           }
           onClick={() => onOpenChange(!open)}
         >
@@ -92,7 +93,7 @@ export function ColumnVisibilityPopover({
           return (
             <div
               key={col.id}
-              className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-accent"
+              className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs hover:bg-muted/70"
             >
               <Checkbox
                 id={`col-${col.id}`}
@@ -114,7 +115,7 @@ export function ColumnVisibilityPopover({
       <button
         type="button"
         onClick={onReset}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
       >
         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Reset columns</span>
@@ -136,6 +137,8 @@ export function ServerDataTable<TData extends RowData>({
   isPending = false,
   isFetching = false,
   emptyState,
+  isRowSelected,
+  onRowClick,
 }: {
   columns: ServerColumnDef<TData>[];
   data: TData[];
@@ -149,6 +152,8 @@ export function ServerDataTable<TData extends RowData>({
   isPending?: boolean;
   isFetching?: boolean;
   emptyState?: ReactNode;
+  isRowSelected?: (row: TData) => boolean;
+  onRowClick?: (row: TData) => void;
 }) {
   const paginationState = useMemo(
     () => ({
@@ -178,7 +183,7 @@ export function ServerDataTable<TData extends RowData>({
 
   if (isPending) {
     return (
-      <div className="flex items-center justify-center gap-2 border-t border-border py-16 text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 border-t border-border/70 py-16 text-xs text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         <span>Loading records...</span>
       </div>
@@ -187,9 +192,9 @@ export function ServerDataTable<TData extends RowData>({
 
   if (rows.length === 0) {
     return (
-      <div className="border-t border-border py-16 text-center">
+      <div className="border-t border-border/70 py-16 text-center">
         {emptyState ?? (
-          <p className="text-sm text-muted-foreground">No records match the current filters.</p>
+          <p className="text-xs text-muted-foreground">No records match the current filters.</p>
         )}
       </div>
     );
@@ -213,9 +218,9 @@ export function ServerDataTable<TData extends RowData>({
                       key={header.id}
                       className={
                         idx === 0
-                          ? "pl-6"
+                          ? "pl-5"
                           : idx === headerGroup.headers.length - 1
-                            ? "pr-6"
+                            ? "pr-5"
                             : undefined
                       }
                     >
@@ -223,21 +228,24 @@ export function ServerDataTable<TData extends RowData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-medium transition-colors hover:text-foreground",
+                            sorted ? "text-foreground" : "text-muted-foreground",
+                          )}
                         >
-                          <span>
-                            <table.FlexRender header={header} />
-                          </span>
                           {sorted === "asc" ? (
-                            <ArrowUp className="h-3 w-3 text-primary" aria-hidden="true" />
+                            <ArrowUp className="h-3 w-3 text-foreground" aria-hidden="true" />
                           ) : sorted === "desc" ? (
-                            <ArrowDown className="h-3 w-3 text-primary" aria-hidden="true" />
+                            <ArrowDown className="h-3 w-3 text-foreground" aria-hidden="true" />
                           ) : (
                             <ArrowUpDown
-                              className="h-3 w-3 text-muted-foreground/50"
+                              className="h-3 w-3 text-muted-foreground/45"
                               aria-hidden="true"
                             />
                           )}
+                          <span>
+                            <table.FlexRender header={header} />
+                          </span>
                         </button>
                       ) : (
                         <table.FlexRender header={header} />
@@ -250,29 +258,48 @@ export function ServerDataTable<TData extends RowData>({
           </TableHeader>
 
           <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id} className="group">
-                {row.getVisibleCells().map((cell, idx) => (
-                  <TableCell
-                    key={cell.id}
-                    className={
-                      idx === 0
-                        ? "pl-6"
-                        : idx === row.getVisibleCells().length - 1
-                          ? "pr-6"
-                          : undefined
-                    }
-                  >
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
+            {rows.map((row) => {
+              const selected = isRowSelected ? isRowSelected(row.original) : false;
+              return (
+                <TableRow
+                  key={row.id}
+                  data-state={selected ? "selected" : undefined}
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          if (
+                            (event.target as HTMLElement).closest("button, a, input, select, label")
+                          ) {
+                            return;
+                          }
+                          onRowClick(row.original);
+                        }
+                      : undefined
+                  }
+                  className={cn("group", onRowClick && "cursor-pointer")}
+                >
+                  {row.getVisibleCells().map((cell, idx) => (
+                    <TableCell
+                      key={cell.id}
+                      className={
+                        idx === 0
+                          ? "pl-5"
+                          : idx === row.getVisibleCells().length - 1
+                            ? "pr-5"
+                            : undefined
+                      }
+                    >
+                      <table.FlexRender cell={cell} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-6 py-2.5 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-background px-5 py-2.5 text-[11.5px] text-muted-foreground">
         <div className="flex items-center gap-2 tabular-nums">
           <span>
             Showing <strong className="font-medium text-foreground">{startItem}</strong>–
@@ -284,14 +311,14 @@ export function ServerDataTable<TData extends RowData>({
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <label htmlFor="table-page-size" className="text-xs text-muted-foreground">
+            <label htmlFor="table-page-size" className="text-[11.5px] text-muted-foreground">
               Rows
             </label>
             <select
               id="table-page-size"
               value={meta.pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-7 cursor-pointer rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-7 cursor-pointer rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
             >
               {[10, 20, 50].map((size) => (
                 <option key={size} value={size}>

@@ -13,8 +13,10 @@ import {
 } from "@/components/ui/data-table";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { GradientAvatar } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleDrawer } from "@/features/users/role-drawer";
 import { UserCreateDrawer } from "@/features/users/user-create-drawer";
@@ -53,27 +55,11 @@ const DEFAULT_ROLE_VISIBILITY: ColumnVisibilityState = {
   createdAt: true,
 };
 
-const AVATAR_TONES = [
-  "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
-  "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300",
-] as const;
-
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "U";
   if (parts.length === 1) return (parts[0] ?? "U").slice(0, 2).toUpperCase();
   return `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
-}
-
-function getAvatarTone(seed: string): string {
-  let total = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    total += seed.charCodeAt(i);
-  }
-  return AVATAR_TONES[total % AVATAR_TONES.length] ?? AVATAR_TONES[0];
 }
 
 function formatShortDate(iso: string): string {
@@ -245,11 +231,15 @@ export function UsersPage() {
       setAssignError(null);
       setAssigningUserId(userId);
     },
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
+      toast.success("Role assigned", {
+        description: `${updated.name} is now assigned to ${updated.roleName ?? "selected role"}.`,
+      });
       await invalidateRbacAndUsers();
     },
     onError: (err: Error) => {
       setAssignError(err.message);
+      toast.error("Failed to assign role", { description: err.message });
     },
     onSettled: () => {
       setAssigningUserId(null);
@@ -259,42 +249,68 @@ export function UsersPage() {
   const deleteUserMutation = useMutation({
     mutationFn: (id: string) => api.deleteUser(id),
     onSuccess: async () => {
+      const deletedName = deleteUserTarget?.name;
       setDeleteUserTarget(null);
       setDeleteUserError(null);
+      toast.success("User deleted", {
+        description: deletedName ? `Removed ${deletedName}.` : undefined,
+      });
       await invalidateRbacAndUsers();
     },
-    onError: (err: Error) => setDeleteUserError(err.message),
+    onError: (err: Error) => {
+      setDeleteUserError(err.message);
+      toast.error("Failed to delete user", { description: err.message });
+    },
   });
 
   const createRoleMutation = useMutation({
     mutationFn: (payload: CreateRoleDto) => api.createRole(payload),
-    onSuccess: async () => {
+    onSuccess: async (role) => {
       setRoleDrawerOpen(false);
       setRoleDrawerError(null);
+      toast.success("Role created", {
+        description: `Role "${role.name}" is ready to assign.`,
+      });
       await invalidateRbacAndUsers();
     },
-    onError: (err: Error) => setRoleDrawerError(err.message),
+    onError: (err: Error) => {
+      setRoleDrawerError(err.message);
+      toast.error("Failed to create role", { description: err.message });
+    },
   });
 
   const updateRoleMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: UpdateRoleDto }) =>
       api.updateRole(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (role) => {
       setRoleDrawerOpen(false);
       setRoleDrawerError(null);
+      toast.success("Role updated", {
+        description: `Permissions saved for "${role.name}".`,
+      });
       await invalidateRbacAndUsers();
     },
-    onError: (err: Error) => setRoleDrawerError(err.message),
+    onError: (err: Error) => {
+      setRoleDrawerError(err.message);
+      toast.error("Failed to update role", { description: err.message });
+    },
   });
 
   const deleteRoleMutation = useMutation({
     mutationFn: (id: number) => api.deleteRole(id),
     onSuccess: async () => {
+      const deletedName = deleteRoleTarget?.name;
       setDeleteRoleTarget(null);
       setDeleteRoleError(null);
+      toast.success("Role deleted", {
+        description: deletedName ? `Removed role "${deletedName}".` : undefined,
+      });
       await invalidateRbacAndUsers();
     },
-    onError: (err: Error) => setDeleteRoleError(err.message),
+    onError: (err: Error) => {
+      setDeleteRoleError(err.message);
+      toast.error("Failed to delete role", { description: err.message });
+    },
   });
 
   const roleOptions = roleOptionsQuery.data ?? [];
@@ -310,11 +326,7 @@ export function UsersPage() {
           const user = row.original;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${getAvatarTone(user.email)}`}
-              >
-                {getInitials(user.name)}
-              </span>
+              <GradientAvatar seed={user.email} initials={getInitials(user.name)} size="sm" />
               <div className="min-w-0">
                 <p className="truncate font-medium text-foreground">{user.name}</p>
                 <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
@@ -563,17 +575,17 @@ export function UsersPage() {
           <TabsTrigger active={activeTab === "users"} onClick={() => setActiveTab("users")}>
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Employees (Users)</span>
-            <Badge variant="neutral" className="ml-0.5 px-1.5 py-0 text-[10px]">
+            <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
               {usersMeta.total}
-            </Badge>
+            </span>
           </TabsTrigger>
           <TabsTrigger active={activeTab === "roles"} onClick={() => setActiveTab("roles")}>
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Roles &amp; Permissions</span>
             {roleOptions.length > 0 ? (
-              <Badge variant="neutral" className="ml-0.5 px-1.5 py-0 text-[10px]">
+              <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
                 {roleOptions.length}
-              </Badge>
+              </span>
             ) : null}
           </TabsTrigger>
         </TabsList>

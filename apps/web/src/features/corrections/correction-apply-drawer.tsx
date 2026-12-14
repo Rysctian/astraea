@@ -31,6 +31,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TimePicker } from "@/components/ui/time-picker";
 import { type ApiEmployee, ApiError, api } from "@/lib/api";
@@ -212,13 +213,15 @@ export function CorrectionApplyDrawer({
       onOpenChange(false);
     },
     onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to submit correction request";
       if (err instanceof ApiError && err.code === "MISSING_APPROVER_SETUP") {
         setMissingApproverLink(true);
         setServerError(err.message);
       } else {
         setMissingApproverLink(false);
-        setServerError(err instanceof Error ? err.message : "Failed to submit correction request");
+        setServerError(message);
       }
+      toast.error("Could not submit correction request", { description: message });
     },
   });
 

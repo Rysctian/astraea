@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { useWorkspaceActions } from "@/lib/workspace-actions";
 import { AttendancePolicyDrawer, type PolicyDrawerMode } from "./policy-drawer";
@@ -128,33 +129,46 @@ export function AttendancePoliciesPage() {
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateAttendancePolicyDto) => api.createAttendancePolicy(payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setDrawerOpen(false);
       setDrawerError(null);
+      toast.success("Attendance policy created", { description: saved.name });
       await invalidateRelated();
     },
-    onError: (err: Error) => setDrawerError(err.message),
+    onError: (err: Error) => {
+      setDrawerError(err.message);
+      toast.error("Failed to create policy", { description: err.message });
+    },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: CreateAttendancePolicyDto }) =>
       api.updateAttendancePolicy(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       setDrawerOpen(false);
       setDrawerError(null);
+      toast.success("Attendance policy updated", { description: saved.name });
       await invalidateRelated();
     },
-    onError: (err: Error) => setDrawerError(err.message),
+    onError: (err: Error) => {
+      setDrawerError(err.message);
+      toast.error("Failed to update policy", { description: err.message });
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteAttendancePolicy(id),
     onSuccess: async () => {
+      const deletedName = deleteTarget?.name;
       setDeleteTarget(null);
       setDeleteError(null);
+      toast.success("Attendance policy deleted", { description: deletedName });
       await invalidateRelated();
     },
-    onError: (err: Error) => setDeleteError(err.message),
+    onError: (err: Error) => {
+      setDeleteError(err.message);
+      toast.error("Failed to delete policy", { description: err.message });
+    },
   });
 
   const activeFilterCount =

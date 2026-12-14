@@ -37,6 +37,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type ApiEmployee, ApiError, api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -133,13 +134,15 @@ export function LeaveApplyDrawer({
       onOpenChange(false);
     },
     onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to submit leave request";
       if (err instanceof ApiError) {
         setErrorCode(err.code ?? null);
         setServerError(err.message);
       } else {
         setErrorCode(null);
-        setServerError(err instanceof Error ? err.message : "Failed to submit leave request");
+        setServerError(message);
       }
+      toast.error("Could not submit leave request", { description: message });
     },
   });
 
@@ -158,8 +161,10 @@ export function LeaveApplyDrawer({
       return;
     }
     if (file.size > LEAVE_ATTACHMENT_MAX_BYTES) {
-      setServerError("Attachment exceeds the 5 MB file size limit.");
+      const msg = "Attachment exceeds the 5 MB file size limit.";
+      setServerError(msg);
       setErrorCode(null);
+      toast.error("Attachment too large", { description: msg });
       e.target.value = "";
       return;
     }

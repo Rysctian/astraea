@@ -22,6 +22,7 @@ import {
   ServerDataTable,
 } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
+import { KpiStrip } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { SelectMenu } from "@/components/ui/select";
 import {
@@ -181,6 +182,17 @@ export function AttendancePage() {
       );
     });
   }, [dtrQuery.data?.rows, dtrStatusFilter, dtrSearch]);
+
+  const dtrStatusCounts = useMemo(() => {
+    const all = dtrQuery.data?.rows ?? [];
+    return {
+      all: all.length,
+      present: all.filter((r) => r.status === "present").length,
+      absent: all.filter((r) => r.status === "absent").length,
+      late_or_undertime: all.filter((r) => r.tardySeconds > 0 || r.undertimeSeconds > 0).length,
+      rest_day: all.filter((r) => r.status === "rest_day").length,
+    };
+  }, [dtrQuery.data?.rows]);
 
   const logColumns = useMemo<ServerColumnDef<AttendanceLogRecord>[]>(
     () => [
@@ -434,54 +446,67 @@ export function AttendancePage() {
             </div>
           </div>
 
-          {/* 5 KPI Summary Cards */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-medium text-muted-foreground">Rendered Hours</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                {formatHoursDecimal(summary.totalRenderedSeconds)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                of {formatHoursDecimal(summary.totalScheduledSeconds)} scheduled
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-medium text-muted-foreground">Present Days</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {summary.presentDays}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">With rendered shift time</p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-medium text-muted-foreground">Absent Days</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-destructive">
-                {summary.absentDays}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Full-day absences</p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-medium text-muted-foreground">Total Tardy</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-                {formatSecondsCompact(summary.totalTardySeconds)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">After policy grace</p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-medium text-muted-foreground">Total Undertime</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-                {formatSecondsCompact(summary.totalUndertimeSeconds)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Shortfall + absences</p>
-            </div>
-          </div>
+          {/* Northstar Hairline-Divided 5-Column KPI Summary Strip */}
+          <KpiStrip
+            className="overflow-hidden rounded-xl border"
+            items={[
+              {
+                id: "rendered",
+                label: "Rendered hours",
+                value: formatHoursDecimal(summary.totalRenderedSeconds),
+                sublabel: `/ ${formatHoursDecimal(summary.totalScheduledSeconds)}`,
+                delta: { text: "Scheduled coverage", tone: "neutral" },
+              },
+              {
+                id: "present",
+                label: "Present days",
+                value: summary.presentDays,
+                delta: {
+                  text: "With rendered shift time",
+                  tone: summary.presentDays > 0 ? "positive" : "neutral",
+                },
+              },
+              {
+                id: "absent",
+                label: "Absent days",
+                value: summary.absentDays,
+                delta: {
+                  text: "Full-day absences",
+                  tone: summary.absentDays > 0 ? "negative" : "neutral",
+                },
+              },
+              {
+                id: "tardy",
+                label: "Total tardy",
+                value: formatSecondsCompact(summary.totalTardySeconds),
+                delta: {
+                  text: "After policy grace",
+                  tone: summary.totalTardySeconds > 0 ? "negative" : "neutral",
+                },
+              },
+              {
+                id: "undertime",
+                label: "Total undertime",
+                value: formatSecondsCompact(summary.totalUndertimeSeconds),
+                delta: {
+                  text: "Shortfall + absences",
+                  tone: summary.totalUndertimeSeconds > 0 ? "negative" : "neutral",
+                },
+              },
+            ]}
+          />
 
           {/* DTR Toolbar & Table */}
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <div className="overflow-hidden rounded-xl border border-border/80 bg-background">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 px-5 py-3.5">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-foreground">Daily Time Record</h2>
-                  <Badge variant="neutral">{filteredDtrRows.length} rows</Badge>
+                  <h2 className="text-[13.5px] font-semibold tracking-tight text-foreground">
+                    Daily Time Record
+                  </h2>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {filteredDtrRows.length} rows
+                  </span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {dtrQuery.data
@@ -494,20 +519,27 @@ export function AttendancePage() {
                 <TabsList aria-label="DTR status filter">
                   {(
                     [
-                      { id: "all", label: "All Logs" },
-                      { id: "present", label: "Present" },
-                      { id: "absent", label: "Absent" },
-                      { id: "late_or_undertime", label: "Late / Undertime" },
-                      { id: "rest_day", label: "Rest Day" },
+                      { id: "all", label: "All Logs", count: dtrStatusCounts.all },
+                      { id: "present", label: "Present", count: dtrStatusCounts.present },
+                      { id: "absent", label: "Absent", count: dtrStatusCounts.absent },
+                      {
+                        id: "late_or_undertime",
+                        label: "Late / Undertime",
+                        count: dtrStatusCounts.late_or_undertime,
+                      },
+                      { id: "rest_day", label: "Rest Day", count: dtrStatusCounts.rest_day },
                     ] as const
                   ).map((pill) => (
                     <TabsTrigger
                       key={pill.id}
                       active={dtrStatusFilter === pill.id}
                       onClick={() => setDtrStatusFilter(pill.id)}
-                      className="px-2.5 py-1 text-[11px]"
+                      className="px-2.5 py-1 text-[11.5px]"
                     >
-                      {pill.label}
+                      <span>{pill.label}</span>
+                      <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
+                        {pill.count}
+                      </span>
                     </TabsTrigger>
                   ))}
                 </TabsList>

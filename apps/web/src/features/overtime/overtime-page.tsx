@@ -31,7 +31,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { GradientAvatar, KpiStrip } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
+import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -91,7 +93,6 @@ export function OvertimePage() {
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialogState | null>(null);
   const [decisionRemarks, setDecisionRemarks] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
-  const [banner, setBanner] = useState<{ tone: "success" | "warning"; text: string } | null>(null);
 
   const authQuery = useQuery({
     queryKey: ["auth", "me"],
@@ -253,14 +254,16 @@ export function OvertimePage() {
       mode === "approve" ? "approved" : mode === "disapprove" ? "disapproved" : "cancelled";
 
     if (failedIds.length === 0) {
-      setBanner({
-        tone: "success",
-        text: `${succeededCount} overtime request${succeededCount === 1 ? "" : "s"} ${verb}.`,
+      toast.success(
+        `${succeededCount} overtime request${succeededCount === 1 ? "" : "s"} ${verb}.`,
+      );
+    } else if (succeededCount === 0) {
+      toast.error(`Failed to process ${failedIds.length} overtime request(s)`, {
+        description: errorNotes.slice(0, 2).join("; "),
       });
     } else {
-      setBanner({
-        tone: "warning",
-        text: `${succeededCount} succeeded, ${failedIds.length} failed (${errorNotes.slice(0, 2).join("; ")}). Failed items remain selected.`,
+      toast.warning(`${succeededCount} succeeded, ${failedIds.length} failed`, {
+        description: `${errorNotes.slice(0, 2).join("; ")}. Failed items remain selected.`,
       });
     }
 
@@ -319,9 +322,11 @@ export function OvertimePage() {
           const item = row.original;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                {getInitials(item.employeeName)}
-              </span>
+              <GradientAvatar
+                seed={item.employeeId}
+                initials={getInitials(item.employeeName)}
+                size="sm"
+              />
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium text-foreground">{item.employeeName}</p>
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
@@ -504,290 +509,394 @@ export function OvertimePage() {
     ? { employeeId: currentUser.employeeId, name: currentUser.name }
     : null;
 
+  const pageSummary = useMemo(() => {
+    const pending = rows.filter((r) => r.status === "pending").length;
+    const approved = rows.filter((r) => r.status === "approved").length;
+    const totalSec = rows.reduce((sum, r) => sum + r.totalRequestedSeconds, 0);
+    return { pending, approved, totalSec };
+  }, [rows]);
+
   return (
-    <div className="flex flex-col gap-5 px-6 py-6 pb-24">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Overtime Applications
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            File overtime requests outside scheduled shifts, review net hours after break
-            deductions, and process multi-level approvals.
-          </p>
-        </div>
-
-        {canCreate ? (
-          <Button type="button" size="sm" onClick={openApplyDrawer}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Apply Overtime
-          </Button>
-        ) : null}
-      </div>
-
-      {banner ? (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs",
-            banner.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
-              : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-          )}
-        >
-          <span>{banner.text}</span>
-          <button
-            type="button"
-            className="cursor-pointer text-[11px] font-medium hover:underline"
-            onClick={() => setBanner(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      {/* Status Tabs + Search & Date Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabsList aria-label="Overtime status filter">
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "pending", label: "Pending" },
-              { id: "approved", label: "Approved" },
-              { id: "disapproved", label: "Disapproved" },
-              { id: "cancelled", label: "Cancelled" },
-            ] as const
-          ).map((tab) => (
-            <TabsTrigger
-              key={tab.id}
-              active={statusFilter === tab.id}
-              onClick={() => {
-                setStatusFilter(tab.id);
-                setSelectedIds([]);
-                setPage(1);
-              }}
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-64">
-            <Search
-              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              ref={searchInputRef}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search reason, applicant, approver..."
-              className="h-8 pl-8 text-xs"
-            />
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+              Overtime Applications
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              File overtime requests outside scheduled shifts, review net hours after break
+              deductions, and process multi-level approvals.
+            </p>
           </div>
 
-          <Popover
-            open={filterOpen}
-            onOpenChange={setFilterOpen}
-            className="w-72 p-3"
-            trigger={
+          {canCreate ? (
+            <Button type="button" size="sm" onClick={openApplyDrawer}>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Apply Overtime
+            </Button>
+          ) : null}
+        </div>
+
+        {/* Northstar Hairline-Divided KPI Strip */}
+        <KpiStrip
+          className="-mx-6"
+          items={[
+            {
+              id: "total",
+              label: "Total requests",
+              value: meta.total,
+              delta: { text: "Matching current filter", tone: "neutral" },
+            },
+            {
+              id: "pending",
+              label: "Pending review",
+              value: pageSummary.pending,
+              delta: {
+                text: pageSummary.pending > 0 ? "Awaiting approval" : "Queue clear",
+                tone: pageSummary.pending > 0 ? "negative" : "positive",
+              },
+            },
+            {
+              id: "approved",
+              label: "Approved (page)",
+              value: pageSummary.approved,
+              delta: { text: "Ready for payroll", tone: "positive" },
+            },
+            {
+              id: "hours",
+              label: "Net OT hours (page)",
+              value: formatDurationHoursMinutes(pageSummary.totalSec),
+              delta: { text: "After break deductions", tone: "neutral" },
+            },
+          ]}
+        />
+
+        {/* Status Tabs + Search & Date Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList aria-label="Overtime status filter">
+            {(
+              [
+                { id: "all", label: "All", count: statusFilter === "all" ? meta.total : undefined },
+                {
+                  id: "pending",
+                  label: "Pending",
+                  count: statusFilter === "pending" ? meta.total : pageSummary.pending || undefined,
+                },
+                {
+                  id: "approved",
+                  label: "Approved",
+                  count:
+                    statusFilter === "approved" ? meta.total : pageSummary.approved || undefined,
+                },
+                { id: "disapproved", label: "Disapproved", count: undefined },
+                { id: "cancelled", label: "Cancelled", count: undefined },
+              ] as const
+            ).map((tab) => (
+              <TabsTrigger
+                key={tab.id}
+                active={statusFilter === tab.id}
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setSelectedIds([]);
+                  setPage(1);
+                }}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined ? (
+                  <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
+                    {tab.count}
+                  </span>
+                ) : null}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-64">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                ref={searchInputRef}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search reason, applicant, approver..."
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+
+            <Popover
+              open={filterOpen}
+              onOpenChange={setFilterOpen}
+              className="w-72 p-3"
+              trigger={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => setFilterOpen((o) => !o)}
+                >
+                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Submitted Date</span>
+                  {dateFilterCount > 0 ? (
+                    <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
+                      {dateFilterCount}
+                    </Badge>
+                  ) : null}
+                </Button>
+              }
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <PopoverLabel className="p-0">Submitted Range</PopoverLabel>
+                  {dateFilterCount > 0 ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
+                      onClick={() => {
+                        setSubmittedFrom("");
+                        setSubmittedTo("");
+                        setPage(1);
+                      }}
+                    >
+                      Clear
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label htmlFor="ot-flt-from" className="text-[11px] text-muted-foreground">
+                      From
+                    </label>
+                    <DatePicker
+                      id="ot-flt-from"
+                      className="h-8 text-xs"
+                      placeholder="Start"
+                      value={submittedFrom}
+                      onChange={(val) => {
+                        setSubmittedFrom(val);
+                        setPage(1);
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="ot-flt-to" className="text-[11px] text-muted-foreground">
+                      To
+                    </label>
+                    <DatePicker
+                      id="ot-flt-to"
+                      className="h-8 text-xs"
+                      placeholder="End"
+                      value={submittedTo}
+                      onChange={(val) => {
+                        setSubmittedTo(val);
+                        setPage(1);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </Popover>
+
+            <ColumnVisibilityPopover
+              open={columnsOpen}
+              onOpenChange={setColumnsOpen}
+              options={COLUMN_OPTIONS}
+              columnVisibility={columnVisibility}
+              onToggle={(id) =>
+                setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))
+              }
+              onReset={() => setColumnVisibility(DEFAULT_VISIBILITY)}
+            />
+          </div>
+        </div>
+
+        <ServerDataTable
+          data={rows}
+          columns={columns}
+          meta={meta}
+          sorting={sorting}
+          onSortingChange={(updater) => {
+            setSorting((prev) => (typeof updater === "function" ? updater(prev) : updater));
+            setPage(1);
+          }}
+          columnVisibility={columnVisibility}
+          onColumnVisibilityChange={setColumnVisibility}
+          isRowSelected={(row) => selectedIds.includes(row.id) || detailApp?.id === row.id}
+          onRowClick={(row) => setDetailApp(row)}
+          onPageChange={(next) => {
+            setPage(next);
+            setSelectedIds([]);
+          }}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setSelectedIds([]);
+            setPage(1);
+          }}
+          isPending={listQuery.isPending}
+          isFetching={listQuery.isFetching}
+          emptyState={
+            <div className="flex flex-col items-center gap-2 py-4 text-center">
+              <Clock className="h-7 w-7 text-muted-foreground/60" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  No overtime applications found
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Submit an overtime request or adjust your status and date filters.
+                </p>
+              </div>
+            </div>
+          }
+        />
+
+        {/* Floating Bulk Action Bar */}
+        {activeSelectedRows.length > 0 ? (
+          <section
+            aria-label="Bulk overtime actions"
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
+          >
+            <span className="text-xs font-semibold text-foreground">
+              {activeSelectedRows.length} selected
+            </span>
+            <span className="h-4 w-px bg-border" aria-hidden="true" />
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              disabled={!canBatchApprove}
+              onClick={() =>
+                setDecisionDialog({
+                  mode: "approve",
+                  ids: activeSelectedRows.map((r) => r.id),
+                  title: `Approve ${activeSelectedRows.length} Overtime Request${activeSelectedRows.length === 1 ? "" : "s"}`,
+                  description:
+                    "Each selected request will be approved independently. Any item that fails remains selected.",
+                })
+              }
+            >
+              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Approve
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              disabled={!canBatchDisapprove}
+              onClick={() =>
+                setDecisionDialog({
+                  mode: "disapprove",
+                  ids: activeSelectedRows.map((r) => r.id),
+                  title: `Disapprove ${activeSelectedRows.length} Overtime Request${activeSelectedRows.length === 1 ? "" : "s"}`,
+                  description:
+                    "Each selected request will be disapproved independently. Any item that fails remains selected.",
+                })
+              }
+            >
+              <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Disapprove
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 rounded-full px-2.5 text-xs"
+              onClick={() => setSelectedIds([])}
+            >
+              Clear
+            </Button>
+          </section>
+        ) : null}
+
+        <OvertimeApplyDrawer
+          key={`ot-apply-${applyOpen ? "open" : "closed"}-${currentEmployee?.employeeId ?? "none"}`}
+          open={applyOpen}
+          onOpenChange={setApplyOpen}
+          isAdmin={isAdmin}
+          canOpenApproverSetup={canOpenApproverSetup}
+          currentEmployee={currentEmployee}
+          employees={employeesQuery.data?.data ?? []}
+          onCreated={(count) => {
+            toast.success(`Submitted ${count} overtime application${count === 1 ? "" : "s"}.`);
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["overtime"] }),
+              queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+            ]);
+          }}
+        />
+
+        {/* Quick / Batch Decision Dialog */}
+        <Dialog
+          open={decisionDialog !== null}
+          onOpenChange={(next) => {
+            if (!next && !decisionBusy) {
+              setDecisionDialog(null);
+              setDecisionRemarks("");
+            }
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{decisionDialog?.title}</DialogTitle>
+              <DialogDescription>{decisionDialog?.description}</DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-1.5">
+              <label htmlFor="ot-batch-remarks" className="text-xs font-medium text-foreground">
+                Remarks (Optional)
+              </label>
+              <textarea
+                id="ot-batch-remarks"
+                rows={3}
+                maxLength={5000}
+                value={decisionRemarks}
+                onChange={(e) => setDecisionRemarks(e.target.value)}
+                placeholder="Optional note recorded in the approval history..."
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 text-xs"
-                onClick={() => setFilterOpen((o) => !o)}
+                disabled={decisionBusy}
+                onClick={() => {
+                  setDecisionDialog(null);
+                  setDecisionRemarks("");
+                }}
               >
-                <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Submitted Date</span>
-                {dateFilterCount > 0 ? (
-                  <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                    {dateFilterCount}
-                  </Badge>
-                ) : null}
+                Cancel
               </Button>
-            }
-          >
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <PopoverLabel className="p-0">Submitted Range</PopoverLabel>
-                {dateFilterCount > 0 ? (
-                  <button
-                    type="button"
-                    className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
-                    onClick={() => {
-                      setSubmittedFrom("");
-                      setSubmittedTo("");
-                      setPage(1);
-                    }}
-                  >
-                    Clear
-                  </button>
+              <Button
+                type="button"
+                variant={decisionDialog?.mode === "disapprove" ? "destructive" : "default"}
+                size="sm"
+                disabled={decisionBusy}
+                onClick={() => void runDecisionBatch()}
+              >
+                {decisionBusy ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : null}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <label htmlFor="ot-flt-from" className="text-[11px] text-muted-foreground">
-                    From
-                  </label>
-                  <DatePicker
-                    id="ot-flt-from"
-                    className="h-8 text-xs"
-                    placeholder="Start"
-                    value={submittedFrom}
-                    onChange={(val) => {
-                      setSubmittedFrom(val);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="ot-flt-to" className="text-[11px] text-muted-foreground">
-                    To
-                  </label>
-                  <DatePicker
-                    id="ot-flt-to"
-                    className="h-8 text-xs"
-                    placeholder="End"
-                    value={submittedTo}
-                    onChange={(val) => {
-                      setSubmittedTo(val);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </Popover>
-
-          <ColumnVisibilityPopover
-            open={columnsOpen}
-            onOpenChange={setColumnsOpen}
-            options={COLUMN_OPTIONS}
-            columnVisibility={columnVisibility}
-            onToggle={(id) =>
-              setColumnVisibility((prev) => ({ ...prev, [id]: prev[id] === false }))
-            }
-            onReset={() => setColumnVisibility(DEFAULT_VISIBILITY)}
-          />
-        </div>
+                {decisionDialog?.mode === "approve"
+                  ? "Confirm Approve"
+                  : decisionDialog?.mode === "disapprove"
+                    ? "Confirm Disapprove"
+                    : "Confirm Cancel"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
-
-      <ServerDataTable
-        data={rows}
-        columns={columns}
-        meta={meta}
-        sorting={sorting}
-        onSortingChange={(updater) => {
-          setSorting((prev) => (typeof updater === "function" ? updater(prev) : updater));
-          setPage(1);
-        }}
-        columnVisibility={columnVisibility}
-        onColumnVisibilityChange={setColumnVisibility}
-        onPageChange={(next) => {
-          setPage(next);
-          setSelectedIds([]);
-        }}
-        onPageSizeChange={(next) => {
-          setPageSize(next);
-          setSelectedIds([]);
-          setPage(1);
-        }}
-        isPending={listQuery.isPending}
-        isFetching={listQuery.isFetching}
-        emptyState={
-          <div className="flex flex-col items-center gap-2 py-4 text-center">
-            <Clock className="h-7 w-7 text-muted-foreground/60" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">No overtime applications found</p>
-              <p className="text-xs text-muted-foreground">
-                Submit an overtime request or adjust your status and date filters.
-              </p>
-            </div>
-          </div>
-        }
-      />
-
-      {/* Floating Bulk Action Bar */}
-      {activeSelectedRows.length > 0 ? (
-        <section
-          aria-label="Bulk overtime actions"
-          className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
-        >
-          <span className="text-xs font-semibold text-foreground">
-            {activeSelectedRows.length} selected
-          </span>
-          <span className="h-4 w-px bg-border" aria-hidden="true" />
-          <Button
-            type="button"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            disabled={!canBatchApprove}
-            onClick={() =>
-              setDecisionDialog({
-                mode: "approve",
-                ids: activeSelectedRows.map((r) => r.id),
-                title: `Approve ${activeSelectedRows.length} Overtime Request${activeSelectedRows.length === 1 ? "" : "s"}`,
-                description:
-                  "Each selected request will be approved independently. Any item that fails remains selected.",
-              })
-            }
-          >
-            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Approve
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            disabled={!canBatchDisapprove}
-            onClick={() =>
-              setDecisionDialog({
-                mode: "disapprove",
-                ids: activeSelectedRows.map((r) => r.id),
-                title: `Disapprove ${activeSelectedRows.length} Overtime Request${activeSelectedRows.length === 1 ? "" : "s"}`,
-                description:
-                  "Each selected request will be disapproved independently. Any item that fails remains selected.",
-              })
-            }
-          >
-            <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Disapprove
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-full px-2.5 text-xs"
-            onClick={() => setSelectedIds([])}
-          >
-            Clear
-          </Button>
-        </section>
-      ) : null}
-
-      <OvertimeApplyDrawer
-        key={`ot-apply-${applyOpen ? "open" : "closed"}-${currentEmployee?.employeeId ?? "none"}`}
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
-        isAdmin={isAdmin}
-        canOpenApproverSetup={canOpenApproverSetup}
-        currentEmployee={currentEmployee}
-        employees={employeesQuery.data?.data ?? []}
-        onCreated={(count) => {
-          setBanner({
-            tone: "success",
-            text: `Submitted ${count} overtime application${count === 1 ? "" : "s"}.`,
-          });
-          void queryClient.invalidateQueries({ queryKey: ["overtime"] });
-        }}
-      />
 
       <OvertimeDetailDrawer
         key={`ot-detail-${detailApp?.id ?? "none"}-${detailApp?.updatedAt ?? ""}`}
@@ -798,74 +907,13 @@ export function OvertimePage() {
         application={detailApp}
         onMutated={(updated, msg) => {
           setDetailApp(updated);
-          setBanner({ tone: "success", text: msg });
-          void queryClient.invalidateQueries({ queryKey: ["overtime"] });
+          toast.success(msg);
+          void Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["overtime"] }),
+            queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+          ]);
         }}
       />
-
-      {/* Quick / Batch Decision Dialog */}
-      <Dialog
-        open={decisionDialog !== null}
-        onOpenChange={(next) => {
-          if (!next && !decisionBusy) {
-            setDecisionDialog(null);
-            setDecisionRemarks("");
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{decisionDialog?.title}</DialogTitle>
-            <DialogDescription>{decisionDialog?.description}</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-1.5">
-            <label htmlFor="ot-batch-remarks" className="text-xs font-medium text-foreground">
-              Remarks (Optional)
-            </label>
-            <textarea
-              id="ot-batch-remarks"
-              rows={3}
-              maxLength={5000}
-              value={decisionRemarks}
-              onChange={(e) => setDecisionRemarks(e.target.value)}
-              placeholder="Optional note recorded in the approval history..."
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={decisionBusy}
-              onClick={() => {
-                setDecisionDialog(null);
-                setDecisionRemarks("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant={decisionDialog?.mode === "disapprove" ? "destructive" : "default"}
-              size="sm"
-              disabled={decisionBusy}
-              onClick={() => void runDecisionBatch()}
-            >
-              {decisionBusy ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
-              {decisionDialog?.mode === "approve"
-                ? "Confirm Approve"
-                : decisionDialog?.mode === "disapprove"
-                  ? "Confirm Disapprove"
-                  : "Confirm Cancel"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

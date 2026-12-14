@@ -17,10 +17,7 @@ import {
   GripVertical,
   Loader2,
   Plus,
-  Search,
   Trash2,
-  Users,
-  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -34,11 +31,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
+import { EmployeeMultiSelectPopover } from "@/components/ui/employee-multi-select";
 import { SelectMenu } from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
 import { type ApiEmployee, api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { APPLICATION_TYPE_META, getInitials } from "./approver-setup-utils";
+import { APPLICATION_TYPE_META } from "./approver-setup-utils";
 
 export type ApproverDrawerMode = "create" | "edit" | "view";
 
@@ -83,7 +81,6 @@ export function ApproverSetupDrawer({
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>(() =>
     workflow ? [workflow.employeeId] : [],
   );
-  const [employeeSearch, setEmployeeSearch] = useState("");
   const [applicationType, setApplicationType] = useState<ApplicationType>(
     () => workflow?.applicationType ?? defaultApplicationType,
   );
@@ -96,19 +93,6 @@ export function ApproverSetupDrawer({
   const [formError, setFormError] = useState<string | null>(null);
 
   const employeeById = useMemo(() => new Map(employees.map((e) => [e.employeeId, e])), [employees]);
-
-  const filteredEmployees = useMemo(() => {
-    const term = employeeSearch.trim().toLowerCase();
-    if (!term) return employees;
-    return employees.filter((e) => {
-      const fullName = `${e.firstName} ${e.lastName}`.toLowerCase();
-      return (
-        fullName.includes(term) ||
-        e.employeeId.toLowerCase().includes(term) ||
-        (e.department ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [employees, employeeSearch]);
 
   const approverOptions = useMemo(
     () =>
@@ -142,28 +126,11 @@ export function ApproverSetupDrawer({
       onOpenChange(false);
     },
     onError: (err) => {
-      setFormError(err instanceof Error ? err.message : "Failed to save approval workflow");
+      const message = err instanceof Error ? err.message : "Failed to save approval workflow";
+      setFormError(message);
+      toast.error("Failed to save approval workflow", { description: message });
     },
   });
-
-  const toggleEmployee = (employeeId: string) => {
-    if (isView || isEdit) return;
-    setSelectedEmployeeIds((prev) =>
-      prev.includes(employeeId) ? prev.filter((id) => id !== employeeId) : [...prev, employeeId],
-    );
-    setFormError(null);
-  };
-
-  const selectAllFiltered = () => {
-    if (isView || isEdit) return;
-    const merged = new Set(selectedEmployeeIds);
-    for (const emp of filteredEmployees) {
-      if (merged.size >= 500) break;
-      merged.add(emp.employeeId);
-    }
-    setSelectedEmployeeIds(Array.from(merged));
-    setFormError(null);
-  };
 
   const moveStep = (fromIdx: number, toIdx: number) => {
     if (isView || toIdx < 0 || toIdx >= steps.length || fromIdx === toIdx) return;
@@ -200,9 +167,6 @@ export function ApproverSetupDrawer({
 
     saveMutation.mutate(parsed.data);
   };
-
-  const visibleChips = selectedEmployeeIds.slice(0, 8);
-  const overflowCount = Math.max(0, selectedEmployeeIds.length - 8);
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
@@ -295,141 +259,36 @@ export function ApproverSetupDrawer({
             </div>
 
             {/* Section 2: Target Employees */}
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-semibold text-foreground">2. Target Employees</p>
+                  <label
+                    htmlFor="approver-target-emps"
+                    className="text-xs font-semibold text-foreground"
+                  >
+                    2. Target Employees
+                  </label>
                   <Badge variant="blue">{selectedEmployeeIds.length} selected</Badge>
                 </div>
-                {!isView && !isEdit ? (
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={selectAllFiltered}
-                    >
-                      Select All ({filteredEmployees.length})
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-[11px]"
-                      disabled={selectedEmployeeIds.length === 0}
-                      onClick={() => setSelectedEmployeeIds([])}
-                    >
-                      Clear
-                    </Button>
-                  </div>
+                {isView || isEdit ? (
+                  <span className="text-[11px] text-muted-foreground">
+                    Locked for existing workflow
+                  </span>
                 ) : null}
               </div>
 
-              {/* Removable Chips (max 8 + overflow counter) */}
-              {selectedEmployeeIds.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/20 p-2.5">
-                  {visibleChips.map((id) => {
-                    const emp = employeeById.get(id);
-                    const name = emp ? `${emp.firstName} ${emp.lastName}` : id;
-                    return (
-                      <span
-                        key={id}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground shadow-2xs"
-                      >
-                        <span className="truncate max-w-[160px]">{name}</span>
-                        <span className="font-mono text-[10px] text-muted-foreground">{id}</span>
-                        {!isView && !isEdit ? (
-                          <button
-                            type="button"
-                            aria-label={`Remove ${name}`}
-                            onClick={() => toggleEmployee(id)}
-                            className="cursor-pointer rounded text-muted-foreground hover:text-foreground"
-                          >
-                            <X className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </span>
-                    );
-                  })}
-                  {overflowCount > 0 ? (
-                    <Badge variant="neutral">+{overflowCount} more</Badge>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {!isView && !isEdit ? (
-                <div className="overflow-hidden rounded-xl border border-border bg-background">
-                  <div className="border-b border-border p-2">
-                    <div className="relative">
-                      <Search
-                        className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <Input
-                        value={employeeSearch}
-                        onChange={(e) => setEmployeeSearch(e.target.value)}
-                        placeholder="Search employees by name, ID, or department..."
-                        className="h-8 pl-8 text-xs"
-                      />
-                    </div>
-                  </div>
-                  <div className="max-h-48 divide-y divide-border/60 overflow-y-auto">
-                    {filteredEmployees.length === 0 ? (
-                      <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
-                        <Users className="h-4 w-4" aria-hidden="true" />
-                        <span>No matching employees found</span>
-                      </div>
-                    ) : (
-                      filteredEmployees.map((emp) => {
-                        const checked = selectedEmployeeIds.includes(emp.employeeId);
-                        const fullName = `${emp.firstName} ${emp.lastName}`;
-                        return (
-                          <button
-                            key={emp.employeeId}
-                            type="button"
-                            onClick={() => toggleEmployee(emp.employeeId)}
-                            className={cn(
-                              "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left transition-colors",
-                              checked ? "bg-primary/[0.06]" : "hover:bg-muted/40",
-                            )}
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={cn(
-                                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                                  checked
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-input bg-background",
-                                )}
-                              >
-                                {checked ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
-                              </span>
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                                {getInitials(fullName)}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-medium text-foreground">
-                                  {fullName}
-                                </p>
-                                <p className="truncate text-[11px] text-muted-foreground">
-                                  <span className="font-mono">{emp.employeeId}</span>
-                                  {emp.department ? ` · ${emp.department}` : ""}
-                                </p>
-                              </div>
-                            </div>
-                            {emp.position ? (
-                              <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline">
-                                {emp.position}
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              ) : null}
+              <EmployeeMultiSelectPopover
+                id="approver-target-emps"
+                employees={employees}
+                value={selectedEmployeeIds}
+                onChange={(next) => {
+                  setSelectedEmployeeIds(next);
+                  setFormError(null);
+                }}
+                disabled={isView || isEdit}
+                placeholder="Select one or more target employees..."
+                searchPlaceholder="Search employees by name, ID, or department..."
+              />
             </div>
 
             {/* Section 3: Sequential Approver Chain Builder */}
