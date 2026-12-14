@@ -5,6 +5,7 @@ export { attendancePolicies } from "./schema/attendance-policies.js";
 export { correctionApplicationDetails, correctionApplications } from "./schema/corrections.js";
 export { cutOffPeriods, cutOffs } from "./schema/cut-offs.js";
 export { employeeIdSequences, employees } from "./schema/employees.js";
+export { holidays } from "./schema/holidays.js";
 export * as schema from "./schema/index.js";
 export {
   employeeLeaveCreditLogs,

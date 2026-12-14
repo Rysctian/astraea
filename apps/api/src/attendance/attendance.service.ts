@@ -5,6 +5,8 @@ import {
   employeeLogs,
   employeeSchedules,
   employees,
+  holidays,
+  offices,
   scheduleDetails,
   schedules,
   users,
@@ -165,6 +167,7 @@ export class AttendanceService {
         firstName: employees.firstName,
         middleName: employees.middleName,
         lastName: employees.lastName,
+        office: employees.office,
       })
       .from(employees)
       .where(eq(employees.employeeId, query.employeeId))
@@ -202,7 +205,7 @@ export class AttendanceService {
     const logRangeStart = new Date(`${addDaysIso(query.from, -1)}T00:00:00Z`);
     const logRangeEnd = new Date(`${addDaysIso(query.to, 2)}T23:59:59.999Z`);
 
-    const [detailRows, policyRows, defaultPolicyRows, logRows] = await Promise.all([
+    const [detailRows, policyRows, defaultPolicyRows, logRows, holidayRows] = await Promise.all([
       scheduleIds.length > 0
         ? this.db
             .select()
@@ -229,6 +232,31 @@ export class AttendanceService {
           ),
         )
         .orderBy(asc(employeeLogs.loggedAt)),
+      this.db
+        .select({
+          title: holidays.title,
+          holidayType: holidays.holidayType,
+          dateFrom: holidays.dateFrom,
+          dateTo: holidays.dateTo,
+          allDay: holidays.allDay,
+        })
+        .from(holidays)
+        .leftJoin(offices, eq(holidays.officeId, offices.id))
+        .where(
+          and(
+            eq(holidays.isActive, true),
+            lte(holidays.dateFrom, query.to),
+            gte(holidays.dateTo, query.from),
+            employee.office
+              ? or(
+                  isNull(holidays.officeId),
+                  eq(offices.code, employee.office),
+                  eq(offices.name, employee.office),
+                )
+              : isNull(holidays.officeId),
+          ),
+        )
+        .orderBy(asc(holidays.dateFrom)),
     ]);
 
     const detailsBySchedule = new Map<number, typeof detailRows>();
@@ -270,6 +298,7 @@ export class AttendanceService {
       policiesById,
       defaultPolicy,
       logs: logRows.map((l) => l.loggedAt),
+      holidays: holidayRows,
     });
 
     return {

@@ -400,7 +400,7 @@ export function LeavePoliciesTab({ onNotify }: { onNotify: (message: string) => 
         cell: ({ row }) => (
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <p className="truncate text-xs font-semibold text-foreground">{row.original.name}</p>
+              <p className="truncate text-xs font-medium text-foreground">{row.original.name}</p>
               {row.original.isDefault ? (
                 <Badge variant="blue">
                   <Star className="h-3 w-3" aria-hidden="true" />

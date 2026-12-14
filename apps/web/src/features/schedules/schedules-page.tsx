@@ -930,7 +930,7 @@ export function SchedulesPage() {
                         Active Schedule for {selectedEmployeeId}
                       </p>
                       {currentEmployeeAssignment ? (
-                        <p className="mt-0.5 text-sm font-semibold text-foreground">
+                        <p className="mt-0.5 text-sm font-medium text-foreground">
                           {currentEmployeeAssignment.scheduleName}{" "}
                           <span className="text-xs font-normal text-muted-foreground">
                             ({currentEmployeeAssignment.effectiveFrom} →{" "}
@@ -963,7 +963,7 @@ export function SchedulesPage() {
                                 : "border-border bg-muted/40"
                           }`}
                         >
-                          <div className="flex items-center justify-between font-semibold text-foreground">
+                          <div className="flex items-center justify-between font-medium text-foreground">
                             <span>{d.codeDay}</span>
                             <span className="font-normal text-muted-foreground">
                               {d.date.slice(5)}

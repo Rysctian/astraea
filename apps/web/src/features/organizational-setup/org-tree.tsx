@@ -63,7 +63,7 @@ function OfficeBranch({ office }: { office: OrgTreeOfficeNode }) {
       <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs">
         <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
         <span className="font-mono text-[11px] font-medium text-primary">{office.code}</span>
-        <span className="font-semibold text-foreground">{office.name}</span>
+        <span className="font-medium text-foreground">{office.name}</span>
         <Badge variant="blue">{office.type}</Badge>
         {!office.isActive ? <Badge variant="neutral">Inactive</Badge> : null}
       </div>
@@ -109,7 +109,7 @@ export function OrgHierarchyTreeView({ tree }: { tree: OrgHierarchyTree }) {
 
       {tree.unassignedDepartments.length > 0 ? (
         <div className="space-y-2 pt-2">
-          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
             Unassigned Departments
           </p>
           <ul className="space-y-2">

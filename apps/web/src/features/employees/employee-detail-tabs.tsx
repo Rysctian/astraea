@@ -18,7 +18,7 @@ export function LinkedAccountCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-          <h3 className="text-xs font-semibold text-foreground">
+          <h3 className="text-xs font-medium text-foreground">
             Linked System User Account (Read-Only)
           </h3>
         </div>
@@ -67,7 +67,7 @@ export function ScheduleLeaveSummaryTab({ employeeId }: { employeeId: string }) 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Schedule &amp; Leave Summary</h2>
+          <h2 className="text-sm font-medium text-foreground">Schedule &amp; Leave Summary</h2>
           <p className="text-xs text-muted-foreground">
             Read-only downstream schedule assignments and annual leave balances.
           </p>
@@ -91,7 +91,7 @@ export function ScheduleLeaveSummaryTab({ employeeId }: { employeeId: string }) 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
               <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Assigned Schedule History</span>
             </div>
@@ -139,7 +139,7 @@ export function ScheduleLeaveSummaryTab({ employeeId }: { employeeId: string }) 
         </div>
 
         <div className="rounded-lg border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <div className="flex items-center gap-2 text-xs font-medium text-foreground">
             <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
             <span>Leave Balances ({leaveYear})</span>
           </div>

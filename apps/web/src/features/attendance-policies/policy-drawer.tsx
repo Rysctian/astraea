@@ -102,7 +102,7 @@ export function AttendancePolicyDrawer({
 
             {/* Section 1: Policy Details */}
             <section className="space-y-3 rounded-lg border border-border p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 1. Policy Details
               </h3>
 
@@ -189,7 +189,7 @@ export function AttendancePolicyDrawer({
 
             {/* Section 2: Tardy, Absent & Undertime Rules */}
             <section className="space-y-3 rounded-lg border border-border p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 2. Tardy, Absent &amp; Undertime Rules
               </h3>
 
@@ -274,7 +274,7 @@ export function AttendancePolicyDrawer({
 
             {/* Section 3: Biometric Log Windows */}
             <section className="space-y-3 rounded-lg border border-border p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 3. Biometric Log Windows
               </h3>
 

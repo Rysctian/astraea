@@ -298,7 +298,7 @@ export function ReferenceSetupPage({ group }: { group: ReferenceGroupKey }) {
       {/* Left Category Sidebar */}
       <aside className="w-full shrink-0 border-b border-border/80 bg-sidebar/45 p-4 lg:w-72 lg:border-b-0 lg:border-r">
         <div className="mb-2">
-          <h1 className="text-base font-semibold tracking-tight text-foreground">
+          <h1 className="text-base font-medium tracking-tight text-foreground">
             {groupMeta.label}
           </h1>
           <p className="mt-0.5 text-xs text-muted-foreground">{groupMeta.description}</p>

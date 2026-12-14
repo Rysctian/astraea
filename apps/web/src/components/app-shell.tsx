@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarCheck2,
   CalendarClock,
+  CalendarDays,
   CalendarRange,
   ChevronRight,
   ChevronsUpDown,
@@ -21,7 +22,6 @@ import {
   Landmark,
   LogOut,
   type LucideIcon,
-  Plus,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -29,7 +29,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,6 +80,7 @@ type AppRoutePath =
   | "/attendance/policies"
   | "/attendance/schedules"
   | "/attendance/cut-offs"
+  | "/attendance/calendar"
   | "/applications/approver-setup"
   | "/applications/overtime"
   | "/applications/official-business"
@@ -162,6 +162,7 @@ const NAV_SECTIONS: readonly NavSection[] = [
         matchPrefix: "/attendance",
         children: [
           { label: "Attendance & Logs", to: "/attendance", icon: Clock },
+          { label: "Holiday Calendar", to: "/attendance/calendar", icon: CalendarDays },
           { label: "Attendance Policies", to: "/attendance/policies", icon: SlidersHorizontal },
           { label: "Schedule Management", to: "/attendance/schedules", icon: CalendarClock },
           { label: "Cut-Off Management", to: "/attendance/cut-offs", icon: CalendarRange },
@@ -280,7 +281,7 @@ function PageBreadcrumb({ title }: { title: string }) {
 
   if (segments.length <= 1) {
     return (
-      <span className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">
+      <span className="truncate text-[13.5px] font-medium tracking-tight text-foreground">
         {title}
       </span>
     );
@@ -302,7 +303,7 @@ function PageBreadcrumb({ title }: { title: string }) {
               className={cn(
                 "truncate",
                 isLast
-                  ? "font-semibold tracking-tight text-foreground"
+                  ? "font-medium tracking-tight text-foreground"
                   : "font-normal text-muted-foreground",
               )}
             >
@@ -335,7 +336,7 @@ function AppShellInner({
   children: ReactNode;
 }) {
   const { open, mobileOpen, setMobileOpen } = useSidebar();
-  const { triggerCreate, triggerSearchFocus } = useWorkspaceActions();
+  const { triggerSearchFocus } = useWorkspaceActions();
   const [expandedModules, setExpandedModules] = useState<string[]>(() =>
     getInitialExpandedIds(currentPath),
   );
@@ -365,7 +366,7 @@ function AppShellInner({
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             {!isCollapsed ? (
-              <span className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">
+              <span className="truncate text-[13.5px] font-medium tracking-tight text-foreground">
                 Astraea HRIS
               </span>
             ) : null}
@@ -736,7 +737,7 @@ function AppShellInner({
               <div className="flex items-center gap-2.5 px-2 py-2">
                 <GradientAvatar seed={user.email} initials={initials} size="md" />
                 <div className="min-w-0 leading-tight">
-                  <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
+                  <p className="truncate text-xs font-medium text-foreground">{user.name}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
                 </div>
               </div>
@@ -800,7 +801,7 @@ function AppShellInner({
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Signed in as</DropdownMenuLabel>
                 <div className="px-2.5 pb-2">
-                  <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
+                  <p className="truncate text-xs font-medium text-foreground">{user.name}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
                 </div>
                 <DropdownMenuSeparator />

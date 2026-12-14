@@ -215,9 +215,7 @@ export function CutOffsPage() {
           <div className="space-y-1">
             {row.original.periods.map((p) => (
               <div key={p.id} className="flex items-center gap-1.5 text-xs">
-                <span className="text-[10px] font-semibold text-muted-foreground">
-                  #{p.cutOffNo}
-                </span>
+                <span className="text-[10px] font-medium text-muted-foreground">#{p.cutOffNo}</span>
                 {p.noDtr ? (
                   <Badge variant="amber" className="px-1.5 py-0 text-[10px]">
                     No DTR
@@ -240,9 +238,7 @@ export function CutOffsPage() {
           <div className="space-y-1">
             {row.original.periods.map((p) => (
               <div key={p.id} className="flex items-center gap-1.5 text-xs">
-                <span className="text-[10px] font-semibold text-muted-foreground">
-                  #{p.cutOffNo}
-                </span>
+                <span className="text-[10px] font-medium text-muted-foreground">#{p.cutOffNo}</span>
                 <span className="tabular-nums text-foreground">
                   {formatDateRange(p.payrollDateFrom, p.payrollDateTo)}
                 </span>

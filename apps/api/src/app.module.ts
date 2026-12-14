@@ -13,6 +13,7 @@ import { CutOffsModule } from "./cut-offs/cut-offs.module.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { EmployeesModule } from "./employees/employees.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { HolidaysModule } from "./holidays/holidays.module.js";
 import { LeaveModule } from "./leave/leave.module.js";
 import { OfficialBusinessModule } from "./official-business/official-business.module.js";
 import { OrganizationModule } from "./organization/organization.module.js";
@@ -42,6 +43,7 @@ import { UsersModule } from "./users/users.module.js";
     CorrectionsModule,
     CutOffsModule,
     EmployeesModule,
+    HolidaysModule,
     LeaveModule,
     OfficialBusinessModule,
     OrganizationModule,

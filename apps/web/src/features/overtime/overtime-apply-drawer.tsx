@@ -209,7 +209,7 @@ export function OvertimeApplyDrawer({
                       to="/applications/approver-setup"
                       search={{ openCreate: true, type: "overtime" }}
                       onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
                     >
                       <span>Configure Overtime Approver Setup</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -222,7 +222,7 @@ export function OvertimeApplyDrawer({
             {/* Applicant Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="ot-target-emps" className="text-xs font-semibold text-foreground">
+                <label htmlFor="ot-target-emps" className="text-xs font-medium text-foreground">
                   {isAdmin ? "Target Employee(s)" : "Applicant"}
                 </label>
                 {isAdmin && selectedEmployeeIds.length > 0 ? (
@@ -273,7 +273,7 @@ export function OvertimeApplyDrawer({
             {isAdmin ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">Approval Routing</p>
+                  <p className="text-xs font-medium text-foreground">Approval Routing</p>
                   <p className="text-[11px] text-muted-foreground">
                     Route through each employee&apos;s approver chain or auto-approve immediately.
                   </p>
@@ -299,7 +299,7 @@ export function OvertimeApplyDrawer({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     Overtime Slots ({fields.length})
                   </p>
                   <p className="text-[11px] text-muted-foreground">
@@ -405,7 +405,7 @@ export function OvertimeApplyDrawer({
             {/* Break Deduction Presets + Live Gross / Break / Net OT Summary */}
             <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-foreground">Unpaid Break Deduction</p>
+                <p className="text-xs font-medium text-foreground">Unpaid Break Deduction</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {BREAK_PRESETS.map((preset) => (
                     <button
@@ -467,7 +467,7 @@ export function OvertimeApplyDrawer({
             {/* Reason + Character Counter */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="ot-reason" className="text-xs font-semibold text-foreground">
+                <label htmlFor="ot-reason" className="text-xs font-medium text-foreground">
                   Business Reason
                 </label>
                 <span className="text-[11px] tabular-nums text-muted-foreground">

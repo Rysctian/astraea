@@ -190,6 +190,7 @@ export function AttendancePage() {
       present: all.filter((r) => r.status === "present").length,
       absent: all.filter((r) => r.status === "absent").length,
       late_or_undertime: all.filter((r) => r.tardySeconds > 0 || r.undertimeSeconds > 0).length,
+      holiday: all.filter((r) => r.status === "holiday").length,
       rest_day: all.filter((r) => r.status === "rest_day").length,
     };
   }, [dtrQuery.data?.rows]);
@@ -501,7 +502,7 @@ export function AttendancePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 px-5 py-3.5">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-[13.5px] font-semibold tracking-tight text-foreground">
+                  <h2 className="text-[13.5px] font-medium tracking-tight text-foreground">
                     Daily Time Record
                   </h2>
                   <span className="text-xs tabular-nums text-muted-foreground">
@@ -527,6 +528,7 @@ export function AttendancePage() {
                         label: "Late / Undertime",
                         count: dtrStatusCounts.late_or_undertime,
                       },
+                      { id: "holiday", label: "Holiday", count: dtrStatusCounts.holiday },
                       { id: "rest_day", label: "Rest Day", count: dtrStatusCounts.rest_day },
                     ] as const
                   ).map((pill) => (
@@ -632,7 +634,7 @@ export function AttendancePage() {
                         </TableCell>
                       </TableRow>
                     ))}
-                    <TableRow className="bg-muted/40 font-semibold">
+                    <TableRow className="bg-muted/40 font-medium">
                       <TableCell colSpan={4} className="text-xs text-foreground">
                         Totals ({filteredDtrRows.length} rows)
                       </TableCell>

@@ -122,6 +122,13 @@ const BASELINE_MENUS: Array<{
     sortOrder: 53,
   },
   {
+    code: "holiday_calendar",
+    title: "Holiday Calendar",
+    path: "/attendance/calendar",
+    parentCode: "attendance",
+    sortOrder: 54,
+  },
+  {
     code: "online_applications",
     title: "Online Applications",
     path: null,

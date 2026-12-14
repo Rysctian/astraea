@@ -20,6 +20,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "db:generate": "pnpm --filter @starter/db db:generate",
     "db:migrate": "pnpm --filter @starter/db db:migrate",
+    "db:seed": "pnpm --filter @starter/db db:seed",
     "db:studio": "pnpm --filter @starter/db db:studio"
   },
   "lint-staged": {

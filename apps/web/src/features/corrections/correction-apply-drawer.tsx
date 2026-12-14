@@ -290,7 +290,7 @@ export function CorrectionApplyDrawer({
                       to="/applications/approver-setup"
                       search={{ openCreate: true, type: "correction" }}
                       onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
                     >
                       <span>Configure Correction Approver Setup</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -303,7 +303,7 @@ export function CorrectionApplyDrawer({
             {/* Single-Employee Picker (Admin) or Authoritative Banner (Self-Service) */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-foreground">
+                <p className="text-xs font-medium text-foreground">
                   {isAdmin ? "Employee (Single Applicant)" : "Applicant"}
                 </p>
                 {isAdmin ? (
@@ -346,7 +346,7 @@ export function CorrectionApplyDrawer({
 
               {isAdmin ? (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-foreground">Approval Routing</p>
+                  <p className="text-xs font-medium text-foreground">Approval Routing</p>
                   <TabsList aria-label="Correction approval routing">
                     <TabsTrigger
                       active={!watchedAutoApprove}
@@ -369,7 +369,7 @@ export function CorrectionApplyDrawer({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     Dates to Correct ({fields.length})
                   </p>
                   <p className="text-[11px] text-muted-foreground">
@@ -494,7 +494,7 @@ export function CorrectionApplyDrawer({
             {/* Reason */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="corr-reason" className="text-xs font-semibold text-foreground">
+                <label htmlFor="corr-reason" className="text-xs font-medium text-foreground">
                   Reason for Correction
                 </label>
                 <span className="text-[11px] tabular-nums text-muted-foreground">

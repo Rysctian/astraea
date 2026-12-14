@@ -19,6 +19,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "pnpm build && node dist/seed.js",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

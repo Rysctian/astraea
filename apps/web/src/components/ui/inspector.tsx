@@ -41,14 +41,14 @@ export function InspectorPanel({
       <aside
         aria-label="Record inspector"
         className={cn(
-          "inspector-surface fixed inset-y-2 right-2 z-50 flex w-[calc(100vw-1rem)] max-w-[400px] flex-col overflow-hidden rounded-xl border border-border/80 bg-background text-foreground shadow-[0_16px_40px_-12px_rgba(15,23,42,0.16)] lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100svh-4.5rem)] lg:w-[390px] lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l lg:border-border/80 lg:shadow-none",
+          "inspector-surface fixed inset-y-2 right-2 z-50 flex w-[calc(100vw-1rem)] max-w-[480px] flex-col overflow-hidden rounded-xl border border-border/80 bg-background text-foreground shadow-[0_16px_40px_-12px_rgba(15,23,42,0.16)] lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100svh-4.5rem)] lg:w-[390px] lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l lg:border-border/80 lg:shadow-none",
           className,
         )}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/75 px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">
+              <h2 className="truncate text-[13.5px] font-medium tracking-tight text-foreground">
                 {title}
               </h2>
               {badge}

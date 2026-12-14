@@ -349,7 +349,7 @@ export function EmployeeTablePage() {
                 <Filter className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Filter</span>
                 {activeFilterCount > 0 ? (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground">
                     {activeFilterCount}
                   </span>
                 ) : null}

@@ -189,7 +189,7 @@ export function OfficialBusinessApplyDrawer({
                       to="/applications/approver-setup"
                       search={{ openCreate: true, type: "official_business" }}
                       onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
                     >
                       <span>Configure Official Business Approver Setup</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function OfficialBusinessApplyDrawer({
 
             {/* Two-Card OB / WFH Selector */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-foreground">Request Type</p>
+              <p className="text-xs font-medium text-foreground">Request Type</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {OB_TYPES.map((type) => {
                   const meta = OB_TYPE_META[type];
@@ -232,7 +232,7 @@ export function OfficialBusinessApplyDrawer({
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-foreground">{meta.label}</p>
+                          <p className="text-xs font-medium text-foreground">{meta.label}</p>
                           <Badge variant={meta.variant}>{meta.badge}</Badge>
                         </div>
                         <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
@@ -248,7 +248,7 @@ export function OfficialBusinessApplyDrawer({
             {/* Applicant Picker (Admin) or Authoritative Banner (Self-Service) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="ob-target-emps" className="text-xs font-semibold text-foreground">
+                <label htmlFor="ob-target-emps" className="text-xs font-medium text-foreground">
                   {isAdmin ? "Target Employee(s)" : "Applicant"}
                 </label>
                 {isAdmin && selectedEmployeeIds.length > 0 ? (
@@ -300,7 +300,7 @@ export function OfficialBusinessApplyDrawer({
             {isAdmin ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">Approval Routing</p>
+                  <p className="text-xs font-medium text-foreground">Approval Routing</p>
                   <p className="text-[11px] text-muted-foreground">
                     Route through each employee&apos;s Official Business approver chain or
                     auto-approve immediately.
@@ -325,7 +325,7 @@ export function OfficialBusinessApplyDrawer({
 
             {/* Conditional Destination */}
             <div className="space-y-1.5">
-              <label htmlFor="ob-destination" className="text-xs font-semibold text-foreground">
+              <label htmlFor="ob-destination" className="text-xs font-medium text-foreground">
                 Destination{" "}
                 {watchedObType === "ob" ? (
                   <span className="text-destructive">*</span>
@@ -358,7 +358,7 @@ export function OfficialBusinessApplyDrawer({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     Schedule Windows ({fields.length})
                   </p>
                   <p className="text-[11px] text-muted-foreground">
@@ -463,7 +463,7 @@ export function OfficialBusinessApplyDrawer({
             {/* Purpose / Reason */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="ob-reason" className="text-xs font-semibold text-foreground">
+                <label htmlFor="ob-reason" className="text-xs font-medium text-foreground">
                   Purpose / Activity Summary
                 </label>
                 <span className="text-[11px] tabular-nums text-muted-foreground">

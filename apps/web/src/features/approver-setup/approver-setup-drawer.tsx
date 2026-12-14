@@ -200,7 +200,7 @@ export function ApproverSetupDrawer({
             {/* Section 1: Application Type Cards */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-foreground">1. Application Type</p>
+                <p className="text-xs font-medium text-foreground">1. Application Type</p>
                 {isEdit || isView ? (
                   <span className="text-[11px] text-muted-foreground">
                     Locked for existing workflow
@@ -248,7 +248,7 @@ export function ApproverSetupDrawer({
                           </span>
                         ) : null}
                       </div>
-                      <p className="text-xs font-semibold text-foreground">{meta.label}</p>
+                      <p className="text-xs font-medium text-foreground">{meta.label}</p>
                       <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
                         {meta.description}
                       </p>
@@ -264,7 +264,7 @@ export function ApproverSetupDrawer({
                 <div className="flex items-center gap-2">
                   <label
                     htmlFor="approver-target-emps"
-                    className="text-xs font-semibold text-foreground"
+                    className="text-xs font-medium text-foreground"
                   >
                     2. Target Employees
                   </label>
@@ -295,7 +295,7 @@ export function ApproverSetupDrawer({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     3. Approval Sequence ({steps.length} {steps.length === 1 ? "level" : "levels"})
                   </p>
                   <p className="text-[11px] text-muted-foreground">
@@ -357,7 +357,7 @@ export function ApproverSetupDrawer({
                         </span>
                       ) : null}
 
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium tabular-nums text-primary">
                         {index + 1}
                       </span>
 

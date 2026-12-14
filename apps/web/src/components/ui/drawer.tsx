@@ -114,7 +114,7 @@ export function DrawerTitle({ className, ...props }: ComponentProps<typeof Drawe
   return (
     <DrawerPrimitive.Title
       data-slot="drawer-title"
-      className={cn("text-sm font-semibold tracking-tight text-foreground", className)}
+      className={cn("text-sm font-medium tracking-tight text-foreground", className)}
       {...props}
     />
   );

@@ -191,7 +191,7 @@ export function ApproverSetupPage({
             {row.original.steps.map((step, idx) => (
               <div key={step.id} className="inline-flex items-center gap-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px]">
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary/15 text-[10px] font-semibold tabular-nums text-primary">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary/15 text-[10px] font-medium tabular-nums text-primary">
                     {step.sequence}
                   </span>
                   <span className="font-medium text-foreground">{step.approverName}</span>
@@ -295,7 +295,7 @@ export function ApproverSetupPage({
       <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
         <ShieldAlert className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
         <div>
-          <h1 className="text-base font-semibold text-foreground">Access Restricted</h1>
+          <h1 className="text-base font-medium text-foreground">Access Restricted</h1>
           <p className="mt-1 text-xs text-muted-foreground">
             You do not have permission to view Approver Setup workflows.
           </p>

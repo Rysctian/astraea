@@ -384,7 +384,7 @@ export function OvertimePage() {
         header: "Net OT",
         enableSorting: true,
         cell: ({ row }) => (
-          <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">
+          <span className="whitespace-nowrap text-xs font-medium tabular-nums text-foreground">
             {formatDurationHoursMinutes(row.original.totalRequestedSeconds)}
           </span>
         ),
@@ -763,7 +763,7 @@ export function OvertimePage() {
             aria-label="Bulk overtime actions"
             className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
           >
-            <span className="text-xs font-semibold text-foreground">
+            <span className="text-xs font-medium text-foreground">
               {activeSelectedRows.length} selected
             </span>
             <span className="h-4 w-px bg-border" aria-hidden="true" />

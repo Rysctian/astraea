@@ -163,7 +163,7 @@ export function GradientAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-tr font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]",
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-tr font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]",
         getGradientAvatarClass(seed),
         sizeClass,
         className,

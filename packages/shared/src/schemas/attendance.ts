@@ -148,7 +148,13 @@ export interface ImportLogsResult {
   skippedCount: number;
 }
 
-export type DtrRowStatus = "present" | "absent" | "late_or_undertime" | "rest_day" | "no_schedule";
+export type DtrRowStatus =
+  | "present"
+  | "absent"
+  | "late_or_undertime"
+  | "holiday"
+  | "rest_day"
+  | "no_schedule";
 
 export interface DtrRowRecord {
   date: string;

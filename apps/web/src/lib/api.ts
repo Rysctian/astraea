@@ -15,6 +15,7 @@ import type {
   CreateCorrectionApplicationDto,
   CreateCutOffDto,
   CreateEmployeeDto,
+  CreateHolidayDto,
   CreateLeaveApplicationDto,
   CreateLeavePolicyDto,
   CreateLeaveTypeDto,
@@ -38,6 +39,8 @@ import type {
   EmployeeLeaveCreditRecord,
   EmployeeScheduleRecord,
   EmployeeSupervisorSummary,
+  HolidayListResponse,
+  HolidayRecord,
   ImportLogsResult,
   ImportLogsRowError,
   LeaveApplicationRecord,
@@ -52,6 +55,7 @@ import type {
   ListCutOffsQuery,
   ListEmployeeSchedulesQuery,
   ListEmployeesQuery,
+  ListHolidaysQuery,
   ListLeaveApplicationsQuery,
   ListLeaveCreditsQuery,
   ListLeavePoliciesQuery,
@@ -63,6 +67,8 @@ import type {
   ListRolesQuery,
   ListSchedulesQuery,
   ListUsersQuery,
+  LoadHolidayPresetDto,
+  LoadHolidayPresetResult,
   LoginDto,
   ManualLogResult,
   MenuCatalogGroup,
@@ -91,6 +97,7 @@ import type {
   UpdateCutOffDto,
   UpdateEmployeeDto,
   UpdateEmployeeScheduleDto,
+  UpdateHolidayDto,
   UpdateLeavePolicyDto,
   UpdateLeaveTypeDto,
   UpdateReferenceItemDto,
@@ -617,6 +624,30 @@ export const api = {
     }),
   cancelCorrectionApplication: (id: number, data: DecisionRemarksDto = {}) =>
     request<CorrectionApplicationRecord>(`/corrections/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Holiday Calendar & Tagging
+  listHolidays: (query: Partial<ListHolidaysQuery> = {}) =>
+    request<HolidayListResponse>(`/holidays${toQueryString(query)}`),
+  getHoliday: (id: number) => request<HolidayRecord>(`/holidays/${id}`),
+  createHoliday: (data: CreateHolidayDto) =>
+    request<HolidayRecord>("/holidays", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateHoliday: (id: number, data: UpdateHolidayDto) =>
+    request<HolidayRecord>(`/holidays/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteHoliday: (id: number) =>
+    request<void>(`/holidays/${id}`, {
+      method: "DELETE",
+    }),
+  loadPhilippineHolidayPresets: (data: LoadHolidayPresetDto) =>
+    request<LoadHolidayPresetResult>("/holidays/presets/ph", {
       method: "POST",
       body: JSON.stringify(data),
     }),

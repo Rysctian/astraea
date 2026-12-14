@@ -162,7 +162,7 @@ export function CutOffDrawer({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Badge variant="blue">{label}</Badge>
-            <span className="text-xs font-semibold text-foreground">Period #{draft.cutOffNo}</span>
+            <span className="text-xs font-medium text-foreground">Period #{draft.cutOffNo}</span>
           </div>
 
           <label
@@ -184,7 +184,7 @@ export function CutOffDrawer({
 
         {/* DTR Cut-Off */}
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
             DTR Cut-Off
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -234,7 +234,7 @@ export function CutOffDrawer({
 
         {/* DTR Confirmation */}
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
             DTR Confirmation Window
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -326,7 +326,7 @@ export function CutOffDrawer({
 
         {/* Payroll Cut-Off */}
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
             Payroll Cut-Off &amp; Release
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -432,7 +432,7 @@ export function CutOffDrawer({
 
             {/* Configuration Header */}
             <section className="space-y-3 rounded-lg border border-border p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Configuration
               </h3>
 

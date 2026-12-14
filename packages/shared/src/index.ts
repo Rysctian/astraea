@@ -114,6 +114,26 @@ export {
   updateEmployeeSchema,
 } from "./schemas/employee.js";
 export {
+  type CreateHolidayDto,
+  createHolidaySchema,
+  HOLIDAY_DEFAULT_MULTIPLIERS,
+  HOLIDAY_TYPE_LABELS,
+  HOLIDAY_TYPES,
+  type HolidayIdParam,
+  type HolidayListResponse,
+  type HolidayRecord,
+  type HolidaySummaryCounts,
+  type HolidayType,
+  holidayIdParamSchema,
+  type ListHolidaysQuery,
+  type LoadHolidayPresetDto,
+  type LoadHolidayPresetResult,
+  listHolidaysQuerySchema,
+  loadHolidayPresetSchema,
+  type UpdateHolidayDto,
+  updateHolidaySchema,
+} from "./schemas/holidays.js";
+export {
   type BulkAllocateCreditsResult,
   type BulkAllocateLeaveCreditsDto,
   bulkAllocateLeaveCreditsSchema,

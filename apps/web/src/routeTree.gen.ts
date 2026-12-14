@@ -19,6 +19,7 @@ import { Route as ProtectedApplicationsLeaveRouteImport } from './routes/_protec
 import { Route as ProtectedApplicationsOfficialBusinessRouteImport } from './routes/_protected.applications.official-business'
 import { Route as ProtectedApplicationsOvertimeRouteImport } from './routes/_protected.applications.overtime'
 import { Route as ProtectedAttendanceIndexRouteImport } from './routes/_protected.attendance.index'
+import { Route as ProtectedAttendanceCalendarRouteImport } from './routes/_protected.attendance.calendar'
 import { Route as ProtectedAttendanceCutOffsRouteImport } from './routes/_protected.attendance.cut-offs'
 import { Route as ProtectedAttendancePoliciesRouteImport } from './routes/_protected.attendance.policies'
 import { Route as ProtectedAttendanceSchedulesRouteImport } from './routes/_protected.attendance.schedules'
@@ -83,6 +84,12 @@ const ProtectedAttendanceIndexRoute =
     path: '/attendance/',
     getParentRoute: () => ProtectedRoute,
   } as any)
+const ProtectedAttendanceCalendarRoute =
+  ProtectedAttendanceCalendarRouteImport.update({
+    id: '/attendance/calendar',
+    path: '/attendance/calendar',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
 const ProtectedAttendanceCutOffsRoute =
   ProtectedAttendanceCutOffsRouteImport.update({
     id: '/attendance/cut-offs',
@@ -140,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/applications/leave': typeof ProtectedApplicationsLeaveRoute
   '/applications/official-business': typeof ProtectedApplicationsOfficialBusinessRoute
   '/applications/overtime': typeof ProtectedApplicationsOvertimeRoute
+  '/attendance/calendar': typeof ProtectedAttendanceCalendarRoute
   '/attendance/cut-offs': typeof ProtectedAttendanceCutOffsRoute
   '/attendance/policies': typeof ProtectedAttendancePoliciesRoute
   '/attendance/schedules': typeof ProtectedAttendanceSchedulesRoute
@@ -159,6 +167,7 @@ export interface FileRoutesByTo {
   '/applications/leave': typeof ProtectedApplicationsLeaveRoute
   '/applications/official-business': typeof ProtectedApplicationsOfficialBusinessRoute
   '/applications/overtime': typeof ProtectedApplicationsOvertimeRoute
+  '/attendance/calendar': typeof ProtectedAttendanceCalendarRoute
   '/attendance/cut-offs': typeof ProtectedAttendanceCutOffsRoute
   '/attendance/policies': typeof ProtectedAttendancePoliciesRoute
   '/attendance/schedules': typeof ProtectedAttendanceSchedulesRoute
@@ -180,6 +189,7 @@ export interface FileRoutesById {
   '/_protected/applications/leave': typeof ProtectedApplicationsLeaveRoute
   '/_protected/applications/official-business': typeof ProtectedApplicationsOfficialBusinessRoute
   '/_protected/applications/overtime': typeof ProtectedApplicationsOvertimeRoute
+  '/_protected/attendance/calendar': typeof ProtectedAttendanceCalendarRoute
   '/_protected/attendance/cut-offs': typeof ProtectedAttendanceCutOffsRoute
   '/_protected/attendance/policies': typeof ProtectedAttendancePoliciesRoute
   '/_protected/attendance/schedules': typeof ProtectedAttendanceSchedulesRoute
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/applications/leave'
     | '/applications/official-business'
     | '/applications/overtime'
+    | '/attendance/calendar'
     | '/attendance/cut-offs'
     | '/attendance/policies'
     | '/attendance/schedules'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/applications/leave'
     | '/applications/official-business'
     | '/applications/overtime'
+    | '/attendance/calendar'
     | '/attendance/cut-offs'
     | '/attendance/policies'
     | '/attendance/schedules'
@@ -240,6 +252,7 @@ export interface FileRouteTypes {
     | '/_protected/applications/leave'
     | '/_protected/applications/official-business'
     | '/_protected/applications/overtime'
+    | '/_protected/attendance/calendar'
     | '/_protected/attendance/cut-offs'
     | '/_protected/attendance/policies'
     | '/_protected/attendance/schedules'
@@ -328,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedAttendanceIndexRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/attendance/calendar': {
+      id: '/_protected/attendance/calendar'
+      path: '/attendance/calendar'
+      fullPath: '/attendance/calendar'
+      preLoaderRoute: typeof ProtectedAttendanceCalendarRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_protected/attendance/cut-offs': {
       id: '/_protected/attendance/cut-offs'
       path: '/attendance/cut-offs'
@@ -395,6 +415,7 @@ interface ProtectedRouteChildren {
   ProtectedApplicationsLeaveRoute: typeof ProtectedApplicationsLeaveRoute
   ProtectedApplicationsOfficialBusinessRoute: typeof ProtectedApplicationsOfficialBusinessRoute
   ProtectedApplicationsOvertimeRoute: typeof ProtectedApplicationsOvertimeRoute
+  ProtectedAttendanceCalendarRoute: typeof ProtectedAttendanceCalendarRoute
   ProtectedAttendanceCutOffsRoute: typeof ProtectedAttendanceCutOffsRoute
   ProtectedAttendancePoliciesRoute: typeof ProtectedAttendancePoliciesRoute
   ProtectedAttendanceSchedulesRoute: typeof ProtectedAttendanceSchedulesRoute
@@ -416,6 +437,7 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedApplicationsOfficialBusinessRoute:
     ProtectedApplicationsOfficialBusinessRoute,
   ProtectedApplicationsOvertimeRoute: ProtectedApplicationsOvertimeRoute,
+  ProtectedAttendanceCalendarRoute: ProtectedAttendanceCalendarRoute,
   ProtectedAttendanceCutOffsRoute: ProtectedAttendanceCutOffsRoute,
   ProtectedAttendancePoliciesRoute: ProtectedAttendancePoliciesRoute,
   ProtectedAttendanceSchedulesRoute: ProtectedAttendanceSchedulesRoute,

@@ -212,7 +212,7 @@ export function EmployeeMultiSelectPopover({
                         >
                           {checked ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
                         </span>
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-foreground">
                           {getInitials(fullName)}
                         </span>
                         <div className="min-w-0">

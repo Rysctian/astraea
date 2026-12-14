@@ -164,4 +164,29 @@ describe("evaluateDtr engine", () => {
     expect(res.summary.presentDays).toBe(1);
     expect(res.summary.absentDays).toBe(0);
   });
+
+  it("waives absence when an all-day non-working holiday is tagged on a workday", () => {
+    const res = evaluateDtr({
+      from: "2026-10-01",
+      to: "2026-10-01",
+      assignments: [regularAssignment],
+      policiesById: new Map([[1, stdPolicy]]),
+      defaultPolicy: null,
+      logs: [],
+      holidays: [
+        {
+          title: "Company Founding Day",
+          holidayType: "company_holiday",
+          dateFrom: "2026-10-01",
+          dateTo: "2026-10-01",
+          allDay: true,
+        },
+      ],
+    });
+
+    expect(res.rows[0]?.absent).toBe(false);
+    expect(res.rows[0]?.status).toBe("holiday");
+    expect(res.rows[0]?.remarks).toBe("Company Founding Day");
+    expect(res.summary.absentDays).toBe(0);
+  });
 });

@@ -7,6 +7,7 @@ import { attendancePolicies } from "./attendance-policies.js";
 import { correctionApplicationDetails, correctionApplications } from "./corrections.js";
 import { cutOffPeriods, cutOffs } from "./cut-offs.js";
 import { employeeIdSequences, employees } from "./employees.js";
+import { holidays } from "./holidays.js";
 import {
   employeeLeaveCreditLogs,
   employeeLeaveCredits,
@@ -105,6 +106,12 @@ describe("database schema", () => {
     expect(getTableConfig(correctionApplicationDetails).name).toBe(
       "correction_application_details",
     );
+    const holidayConfig = getTableConfig(holidays);
+    expect(holidayConfig.name).toBe("holidays");
+    expect(holidayConfig.columns.map((c) => c.name)).toContain("holiday_type");
+    expect(holidayConfig.columns.map((c) => c.name)).toContain("date_from");
+    expect(holidayConfig.columns.map((c) => c.name)).toContain("date_to");
+    expect(holidayConfig.columns.map((c) => c.name)).toContain("office_id");
   });
 
   it("throws when createDb receives an empty connection string", () => {

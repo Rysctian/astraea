@@ -46,6 +46,14 @@ export interface EvalScheduleAssignment {
   details: EvalScheduleSlot[];
 }
 
+export interface EvalHolidayTag {
+  title: string;
+  holidayType: string;
+  dateFrom: string;
+  dateTo: string;
+  allDay: boolean;
+}
+
 export interface EvalInput {
   from: string;
   to: string;
@@ -53,6 +61,7 @@ export interface EvalInput {
   policiesById: Map<number, EvalPolicyRules>;
   defaultPolicy: EvalPolicyRules | null;
   logs: Date[];
+  holidays?: EvalHolidayTag[];
 }
 
 const SECONDS_PER_DAY = 86_400;
@@ -180,6 +189,10 @@ export function evaluateDtr(input: EvalInput): {
   while (cursor <= input.to) {
     const dayOfWeek = getIsoDayOfWeek(cursor);
     const codeDay = getCodeDay(dayOfWeek);
+    const activeHoliday = input.holidays?.find((h) => h.dateFrom <= cursor && cursor <= h.dateTo);
+    const isNonWorkingHoliday = Boolean(
+      activeHoliday && activeHoliday.holidayType !== "special_working" && activeHoliday.allDay,
+    );
 
     const assignment = input.assignments.find(
       (a) => a.effectiveFrom <= cursor && (a.effectiveTo === null || a.effectiveTo >= cursor),
@@ -339,6 +352,33 @@ export function evaluateDtr(input: EvalInput): {
 
       // Missing punch check (0 or 1 punch)
       if (timeInSec === undefined || timeOutSec === undefined) {
+        if (isNonWorkingHoliday && activeHoliday) {
+          rows.push({
+            date: cursor,
+            dayOfWeek,
+            codeDay,
+            scheduleId: assignment.scheduleId,
+            scheduleName: assignment.scheduleName,
+            timezone: assignment.timezone,
+            slotIndex: slotIdx,
+            schedStart: slot.startTime,
+            schedEnd: slot.endTime,
+            isOvernight,
+            timeIn: timeInStr,
+            timeOut: timeOutStr,
+            scheduledSeconds: 0,
+            renderedSeconds: 0,
+            tardySeconds: 0,
+            undertimeSeconds: 0,
+            absent: false,
+            undertime: false,
+            earlyDismiss: false,
+            status: "holiday",
+            remarks: activeHoliday.title,
+          });
+          return;
+        }
+
         rows.push({
           date: cursor,
           dayOfWeek,
@@ -465,6 +505,7 @@ export function evaluateDtr(input: EvalInput): {
       const remarkParts: string[] = [];
       if (tardySeconds > 0) remarkParts.push("Late");
       if (undertime) remarkParts.push("Undertime");
+      if (activeHoliday) remarkParts.push(activeHoliday.title);
       const status: DtrRowStatus = tardySeconds > 0 || undertime ? "late_or_undertime" : "present";
 
       rows.push({
@@ -488,7 +529,12 @@ export function evaluateDtr(input: EvalInput): {
         undertime,
         earlyDismiss,
         status,
-        remarks: remarkParts.length > 0 ? remarkParts.join(" / ") : "Present",
+        remarks:
+          remarkParts.length > 0
+            ? tardySeconds === 0 && !undertime && activeHoliday
+              ? `Present · ${activeHoliday.title}`
+              : remarkParts.join(" / ")
+            : "Present",
       });
     });
 

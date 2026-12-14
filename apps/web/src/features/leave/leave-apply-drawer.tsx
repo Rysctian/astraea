@@ -247,7 +247,7 @@ export function LeaveApplyDrawer({
                       to="/applications/approver-setup"
                       search={{ openCreate: true, type: "leave" }}
                       onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
                     >
                       <span>Configure Leave Approver Setup</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -263,7 +263,7 @@ export function LeaveApplyDrawer({
                         onOpenChange(false);
                         onOpenAdminTab("setup");
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex cursor-pointer items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
                     >
                       <span>Open Leave Setup to Allocate Credits</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -279,7 +279,7 @@ export function LeaveApplyDrawer({
                         onOpenChange(false);
                         onOpenAdminTab("policies");
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex cursor-pointer items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
                     >
                       <span>Open Leave Policies Tab</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -292,7 +292,7 @@ export function LeaveApplyDrawer({
             {/* Applicant + Leave Type Row */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-foreground">
+                <p className="text-xs font-medium text-foreground">
                   {isAdmin ? "Employee (Single Applicant)" : "Applicant"}
                 </p>
                 {isAdmin ? (
@@ -328,10 +328,7 @@ export function LeaveApplyDrawer({
               </div>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor="leave-type-select"
-                  className="text-xs font-semibold text-foreground"
-                >
+                <label htmlFor="leave-type-select" className="text-xs font-medium text-foreground">
                   Leave Type
                 </label>
                 <Controller
@@ -360,7 +357,7 @@ export function LeaveApplyDrawer({
             {/* Active Policy Rules Preview */}
             {policy ? (
               <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-muted/20 px-3 py-2.5 text-[11px]">
-                <span className="font-semibold text-foreground">Policy: {policy.name}</span>
+                <span className="font-medium text-foreground">Policy: {policy.name}</span>
                 <Badge variant="neutral">Notice: {policy.minNoticeDays}d</Badge>
                 <Badge variant="neutral">
                   Backdate:{" "}
@@ -391,7 +388,7 @@ export function LeaveApplyDrawer({
             {isAdmin ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">Approval Routing</p>
+                  <p className="text-xs font-medium text-foreground">Approval Routing</p>
                   <p className="text-[11px] text-muted-foreground">
                     Route through the leave approver chain or deduct credits and approve
                     immediately.
@@ -553,7 +550,7 @@ export function LeaveApplyDrawer({
             {policy?.allowAttachments ? (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     Supporting Document{" "}
                     {policy.requireAttachment ? (
                       <span className="text-destructive">*</span>
@@ -614,7 +611,7 @@ export function LeaveApplyDrawer({
             {/* Reason */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="lv-reason" className="text-xs font-semibold text-foreground">
+                <label htmlFor="lv-reason" className="text-xs font-medium text-foreground">
                   Reason for Leave
                 </label>
                 <span className="text-[11px] tabular-nums text-muted-foreground">

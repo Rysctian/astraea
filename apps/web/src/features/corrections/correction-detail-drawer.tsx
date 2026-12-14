@@ -250,7 +250,7 @@ export function CorrectionDetailDrawer({
                       className={cn(
                         "px-2 py-1.5 tabular-nums text-[11px]",
                         row.amIn !== row.oldAmIn
-                          ? "font-semibold text-blue-600 dark:text-blue-400"
+                          ? "font-medium text-blue-600 dark:text-blue-400"
                           : "text-foreground",
                       )}
                     >
@@ -260,7 +260,7 @@ export function CorrectionDetailDrawer({
                       className={cn(
                         "px-2 py-1.5 tabular-nums text-[11px]",
                         row.amOut !== row.oldAmOut
-                          ? "font-semibold text-blue-600 dark:text-blue-400"
+                          ? "font-medium text-blue-600 dark:text-blue-400"
                           : "text-foreground",
                       )}
                     >
@@ -270,7 +270,7 @@ export function CorrectionDetailDrawer({
                       className={cn(
                         "px-2 py-1.5 tabular-nums text-[11px]",
                         row.pmIn !== row.oldPmIn
-                          ? "font-semibold text-blue-600 dark:text-blue-400"
+                          ? "font-medium text-blue-600 dark:text-blue-400"
                           : "text-foreground",
                       )}
                     >
@@ -280,7 +280,7 @@ export function CorrectionDetailDrawer({
                       className={cn(
                         "px-2 py-1.5 tabular-nums text-[11px]",
                         row.pmOut !== row.oldPmOut
-                          ? "font-semibold text-blue-600 dark:text-blue-400"
+                          ? "font-medium text-blue-600 dark:text-blue-400"
                           : "text-foreground",
                       )}
                     >

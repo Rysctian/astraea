@@ -78,6 +78,7 @@ export function getDtrStatusVariant(
       return "amber";
     case "absent":
       return "purple";
+    case "holiday":
     case "rest_day":
       return "blue";
     default:

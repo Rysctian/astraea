@@ -29,7 +29,7 @@ export function Calendar({
         months: "flex flex-col gap-3 sm:flex-row",
         month: "flex flex-col gap-3",
         month_caption: "relative flex h-7 items-center justify-center",
-        caption_label: "text-xs font-semibold text-foreground",
+        caption_label: "text-xs font-medium text-foreground",
         nav: "flex items-center gap-1",
         button_previous: cn(
           buttonVariants({ variant: "outline", size: "icon" }),
@@ -50,7 +50,7 @@ export function Calendar({
         ),
         selected:
           "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:text-primary-foreground [&>button]:focus:bg-primary [&>button]:focus:text-primary-foreground",
-        today: "[&>button]:bg-accent [&>button]:text-accent-foreground [&>button]:font-semibold",
+        today: "[&>button]:bg-accent [&>button]:text-accent-foreground [&>button]:font-medium",
         outside: "text-muted-foreground opacity-45",
         disabled: "text-muted-foreground opacity-35",
         hidden: "invisible",

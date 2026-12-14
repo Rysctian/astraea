@@ -78,7 +78,7 @@ export function LoginPage() {
     <div className="grid min-h-svh bg-background lg:grid-cols-2">
       <div className="flex flex-col gap-6 p-6 md:p-10">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground">
+          <div className="flex items-center gap-2.5 font-medium tracking-tight text-foreground">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </div>

@@ -339,7 +339,7 @@ export function ScheduleTemplateDrawer({
             <div className="space-y-2 rounded-lg border border-border p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-semibold text-foreground">Rest Days (Day-Off)</h3>
+                  <h3 className="text-xs font-medium text-foreground">Rest Days (Day-Off)</h3>
                   <p className="text-[11px] text-muted-foreground">
                     Toggle rest days (highlighted). All 7 weekdays must be defined.
                   </p>
@@ -398,7 +398,7 @@ export function ScheduleTemplateDrawer({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge variant={day.isRestDay ? "amber" : "blue"}>{weekday?.codeDay}</Badge>
-                        <span className="text-xs font-semibold text-foreground">
+                        <span className="text-xs font-medium text-foreground">
                           {weekday?.label}
                         </span>
                         {day.isRestDay ? (

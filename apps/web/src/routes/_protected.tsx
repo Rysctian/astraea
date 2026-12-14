@@ -42,6 +42,9 @@ function resolvePageTitle(pathname: string): string {
   if (pathname === "/attendance/cut-offs") {
     return "Attendance / Cut-Off Management";
   }
+  if (pathname === "/attendance/calendar") {
+    return "Attendance / Holiday Calendar";
+  }
   if (pathname === "/applications/approver-setup") {
     return "Online Applications / Approver Setup";
   }

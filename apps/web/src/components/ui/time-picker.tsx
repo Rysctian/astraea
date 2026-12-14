@@ -84,9 +84,7 @@ export function TimePicker({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <p className="mb-1 px-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                Hour
-              </p>
+              <p className="mb-1 px-1 text-[10.5px] font-medium text-muted-foreground">Hour</p>
               <div className="max-h-40 space-y-0.5 overflow-y-auto pr-1">
                 {HOURS.map((h) => (
                   <button
@@ -108,9 +106,7 @@ export function TimePicker({
             </div>
 
             <div>
-              <p className="mb-1 px-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                Minute
-              </p>
+              <p className="mb-1 px-1 text-[10.5px] font-medium text-muted-foreground">Minute</p>
               <div className="max-h-40 space-y-0.5 overflow-y-auto pr-1">
                 {MINUTES.map((m) => (
                   <button

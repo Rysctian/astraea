@@ -193,7 +193,7 @@ export function LogEntryDrawer({
                 </div>
 
                 <div className="space-y-3 rounded-lg border border-border p-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     AM / PM Punch Times
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -252,7 +252,7 @@ export function LogEntryDrawer({
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-4">
                   <div className="space-y-0.5">
-                    <p className="text-xs font-semibold text-foreground">
+                    <p className="text-xs font-medium text-foreground">
                       Standard Import Template (.xlsx)
                     </p>
                     <p className="text-[11px] text-muted-foreground">

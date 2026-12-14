@@ -687,7 +687,7 @@ function CreditLedgerDrawer({
                         <TableCell>
                           <Badge variant={meta.variant}>{meta.label}</Badge>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-xs font-semibold tabular-nums">
+                        <TableCell className="whitespace-nowrap text-xs font-medium tabular-nums">
                           {meta.sign}
                           {log.amount.toFixed(2)}
                         </TableCell>
@@ -957,7 +957,7 @@ export function LeaveSetupTab({
         enableSorting: true,
         cell: ({ row }) => (
           <div>
-            <p className="text-xs font-semibold text-foreground">{row.original.name}</p>
+            <p className="text-xs font-medium text-foreground">{row.original.name}</p>
             {row.original.description ? (
               <p className="text-[11px] text-muted-foreground">{row.original.description}</p>
             ) : null}
