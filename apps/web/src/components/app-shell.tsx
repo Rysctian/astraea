@@ -564,7 +564,7 @@ function AppShellInner({
                                           : "text-muted-foreground hover:bg-black/[0.035] hover:text-foreground dark:hover:bg-white/[0.05]",
                                       )}
                                     >
-                                      <ChildIcon
+                                      {/* <ChildIcon
                                         className={cn(
                                           "h-3.5 w-3.5 shrink-0 transition-colors duration-150",
                                           childActive
@@ -572,7 +572,7 @@ function AppShellInner({
                                             : "text-muted-foreground/75 group-hover/child:text-foreground",
                                         )}
                                         aria-hidden="true"
-                                      />
+                                      /> */}
                                       <span className="flex-1 truncate">{child.label}</span>
                                       {childCount !== undefined && childCount > 0 ? (
                                         <span className="text-[11px] tabular-nums text-muted-foreground">

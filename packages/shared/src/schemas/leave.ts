@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { ApplicationApprovalStepRecord, ApprovalStatus } from "./approvals.js";
+import {
+  type ApplicationApprovalStepRecord,
+  type ApplicationAuditLogRecord,
+  type ApprovalStatus,
+  adminEditReasonSchema,
+} from "./approvals.js";
 import { paginationQuerySchema } from "./pagination.js";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -220,6 +225,37 @@ export const createLeaveApplicationSchema = z
 
 export type CreateLeaveApplicationDto = z.infer<typeof createLeaveApplicationSchema>;
 
+export const adminEditLeaveSchema = z
+  .object({
+    leaveTypeId: z.coerce.number().int().positive("Leave type is required"),
+    reason: z
+      .string()
+      .trim()
+      .min(1, "Reason is required")
+      .max(5000, "Reason cannot exceed 5,000 characters"),
+    details: z
+      .array(leaveApplicationDetailInputSchema)
+      .min(1, "Select at least one leave date")
+      .max(120, "Maximum of 120 dates per leave request"),
+    editReason: adminEditReasonSchema,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const seen = new Set<string>();
+    data.details.forEach((row, index) => {
+      if (seen.has(row.date)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["details", index, "date"],
+          message: `Duplicate date ${row.date} in leave request`,
+        });
+      }
+      seen.add(row.date);
+    });
+  });
+
+export type AdminEditLeaveDto = z.infer<typeof adminEditLeaveSchema>;
+
 export const listLeaveApplicationsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
   status: z.enum(["all", "pending", "approved", "disapproved", "cancelled"]).default("all"),
@@ -390,6 +426,10 @@ export interface LeaveApplicationRecord {
   canApprove: boolean;
   canDisapprove: boolean;
   canCancel: boolean;
+  canEdit: boolean;
+  lastEditedByName: string | null;
+  lastEditedAt: string | null;
+  auditTrail: ApplicationAuditLogRecord[];
   createdAt: string;
   updatedAt: string;
 }

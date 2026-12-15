@@ -4,6 +4,7 @@ import {
   Get,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -12,6 +13,8 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
+  type AdminEditOfficialBusinessDto,
+  adminEditOfficialBusinessSchema,
   type CreateOfficialBusinessApplicationDto,
   type CreateOfficialBusinessBatchResult,
   createOfficialBusinessApplicationSchema,
@@ -84,6 +87,21 @@ export class OfficialBusinessController {
       throw new UnauthorizedException("Authenticated user missing from request");
     }
     return this.officialBusinessService.createApplications(body, request.authUser);
+  }
+
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Edit an OB/WFH application as an administrator (logged to audit trail)",
+  })
+  adminEditApplication(
+    @Param({ schema: officialBusinessIdParamSchema }) params: OfficialBusinessIdParam,
+    @Body({ schema: adminEditOfficialBusinessSchema }) body: AdminEditOfficialBusinessDto,
+    @Req() request: AuthenticatedFastifyRequest,
+  ): Promise<OfficialBusinessApplicationRecord> {
+    if (!request.authUser) {
+      throw new UnauthorizedException("Authenticated user missing from request");
+    }
+    return this.officialBusinessService.adminEditApplication(params.id, body, request.authUser);
   }
 
   @Post(":id/approve")

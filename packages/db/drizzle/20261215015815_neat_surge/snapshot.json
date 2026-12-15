@@ -1,0 +1,402 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3e623061-213a-48c6-af32-5f520b0a9357",
+  "prevIds": [
+    "06ba022e-fa56-4469-87b7-5941d2d40f98"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_audit_logs"
+      ],
+      "writes": [
+        "s|tbl|public.application_audit_logs",
+        "n|tbl|public.application_audit_logs",
+        "e|tbl|public.application_audit_logs",
+        "n|rel|public.application_audit_logs",
+        "n|type|public.application_audit_logs",
+        "n|rel|public.application_audit_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "application_audit_logs",
+        "application_audit_logs_type_app_idx"
+      ],
+      "writes": [
+        "s|idx|public.application_audit_logs_type_app_idx",
+        "n|idx|public.application_audit_logs_type_app_idx",
+        "e|idx|public.application_audit_logs_type_app_idx",
+        "n|rel|public.application_audit_logs_type_app_idx"
+      ],
+      "reads": [
+        "n|tbl|public.application_audit_logs",
+        "n|sch|public",
+        "n|col|public.application_audit_logs.application_type",
+        "n|col|public.application_audit_logs.application_id",
+        "n|col|public.application_audit_logs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "application_audit_logs",
+        "application_audit_logs_emp_idx"
+      ],
+      "writes": [
+        "s|idx|public.application_audit_logs_emp_idx",
+        "n|idx|public.application_audit_logs_emp_idx",
+        "e|idx|public.application_audit_logs_emp_idx",
+        "n|rel|public.application_audit_logs_emp_idx"
+      ],
+      "reads": [
+        "n|tbl|public.application_audit_logs",
+        "n|sch|public",
+        "n|col|public.application_audit_logs.employee_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_audit_logs"
+      ],
+      "writes": [
+        "s|fk|public.application_audit_logs.application_audit_logs_employee_id_employees_employee_id_fkey",
+        "n|fk|public.application_audit_logs.application_audit_logs_employee_id_employees_employee_id_fkey",
+        "e|fk|public.application_audit_logs.application_audit_logs_employee_id_employees_employee_id_fkey",
+        "n|con|public.application_audit_logs.application_audit_logs_employee_id_employees_employee_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.application_audit_logs",
+        "n|sch|public",
+        "n|tbl|public.employees",
+        "n|sch|public",
+        "n|col|public.application_audit_logs.employee_id",
+        "n|col|public.employees.employee_id",
+        "e|uniqueness|public.employees.employee_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_audit_logs"
+      ],
+      "writes": [
+        "s|fk|public.application_audit_logs.application_audit_logs_edited_by_user_id_users_id_fkey",
+        "n|fk|public.application_audit_logs.application_audit_logs_edited_by_user_id_users_id_fkey",
+        "e|fk|public.application_audit_logs.application_audit_logs_edited_by_user_id_users_id_fkey",
+        "n|con|public.application_audit_logs.application_audit_logs_edited_by_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.application_audit_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.application_audit_logs.edited_by_user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "application_audit_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_type",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "employee_id",
+        "type": "varchar(30)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "action",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'admin_edit'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "edited_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "edited_by_name",
+        "type": "varchar(160)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "changes",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_audit_logs_type_app_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "application_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_audit_logs_emp_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "employee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_audit_logs_employee_id_employees_employee_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "employee_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "employees",
+        "columnsTo": [
+          "employee_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_audit_logs_edited_by_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "edited_by_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_audit_logs",
+        "name": "application_audit_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

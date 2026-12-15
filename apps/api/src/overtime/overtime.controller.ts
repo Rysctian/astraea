@@ -4,6 +4,7 @@ import {
   Get,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -12,6 +13,8 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
+  type AdminEditOvertimeDto,
+  adminEditOvertimeSchema,
   type CreateOvertimeApplicationDto,
   type CreateOvertimeBatchResult,
   createOvertimeApplicationSchema,
@@ -67,6 +70,21 @@ export class OvertimeController {
       throw new UnauthorizedException("Authenticated user missing from request");
     }
     return this.overtimeService.createApplications(body, request.authUser);
+  }
+
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Edit an overtime application as an administrator (logged to audit trail)",
+  })
+  adminEditApplication(
+    @Param({ schema: overtimeApplicationIdParamSchema }) params: OvertimeApplicationIdParam,
+    @Body({ schema: adminEditOvertimeSchema }) body: AdminEditOvertimeDto,
+    @Req() request: AuthenticatedFastifyRequest,
+  ): Promise<OvertimeApplicationRecord> {
+    if (!request.authUser) {
+      throw new UnauthorizedException("Authenticated user missing from request");
+    }
+    return this.overtimeService.adminEditApplication(params.id, body, request.authUser);
   }
 
   @Post(":id/approve")

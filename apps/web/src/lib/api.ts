@@ -1,4 +1,8 @@
 import type {
+  AdminEditCorrectionDto,
+  AdminEditLeaveDto,
+  AdminEditOfficialBusinessDto,
+  AdminEditOvertimeDto,
   ApplicationType,
   ApproverWorkflowGroupRecord,
   AssignUserRoleDto,
@@ -445,6 +449,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  adminEditOvertimeApplication: (id: number, data: AdminEditOvertimeDto) =>
+    request<OvertimeApplicationRecord>(`/overtime/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
   approveOvertimeApplication: (id: number, data: DecisionRemarksDto = {}) =>
     request<OvertimeApplicationRecord>(`/overtime/${id}/approve`, {
       method: "POST",
@@ -558,6 +567,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  adminEditLeaveApplication: (id: number, data: AdminEditLeaveDto) =>
+    request<LeaveApplicationRecord>(`/leave/applications/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
   disapproveLeaveApplication: (id: number, data: DecisionRemarksDto = {}) =>
     request<LeaveApplicationRecord>(`/leave/applications/${id}/disapprove`, {
       method: "POST",
@@ -581,6 +595,11 @@ export const api = {
   createOfficialBusinessApplications: (data: CreateOfficialBusinessApplicationDto) =>
     request<CreateOfficialBusinessBatchResult>("/official-business", {
       method: "POST",
+      body: JSON.stringify(data),
+    }),
+  adminEditOfficialBusinessApplication: (id: number, data: AdminEditOfficialBusinessDto) =>
+    request<OfficialBusinessApplicationRecord>(`/official-business/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(data),
     }),
   approveOfficialBusinessApplication: (id: number, data: DecisionRemarksDto = {}) =>
@@ -610,6 +629,11 @@ export const api = {
   createCorrectionApplication: (data: CreateCorrectionApplicationDto) =>
     request<CorrectionApplicationRecord>("/corrections", {
       method: "POST",
+      body: JSON.stringify(data),
+    }),
+  adminEditCorrectionApplication: (id: number, data: AdminEditCorrectionDto) =>
+    request<CorrectionApplicationRecord>(`/corrections/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(data),
     }),
   approveCorrectionApplication: (id: number, data: DecisionRemarksDto = {}) =>

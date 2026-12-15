@@ -291,7 +291,7 @@ export function EmployeeTablePage() {
     <div className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4 px-6 pb-4 pt-5">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-foreground">Employee 201</h1>
+          <h1 className="text-2xl tracking-tight text-foreground">Employee 201</h1>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             Authoritative personnel directory and 201 profiles ({meta.total}{" "}
             {meta.total === 1 ? "employee" : "employees"}).

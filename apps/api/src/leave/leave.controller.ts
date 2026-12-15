@@ -18,6 +18,8 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
+  type AdminEditLeaveDto,
+  adminEditLeaveSchema,
   type BulkAllocateCreditsResult,
   type BulkAllocateLeaveCreditsDto,
   bulkAllocateLeaveCreditsSchema,
@@ -335,6 +337,21 @@ export class LeaveController {
     }
 
     return this.leaveService.createApplication(parsed.data, uploadedFile, request.authUser);
+  }
+
+  @Patch("applications/:id")
+  @ApiOperation({
+    summary: "Edit a leave application as an administrator (reconciles credits & logs audit trail)",
+  })
+  adminEditApplication(
+    @Param({ schema: leaveIdParamSchema }) params: LeaveIdParam,
+    @Body({ schema: adminEditLeaveSchema }) body: AdminEditLeaveDto,
+    @Req() request: AuthenticatedFastifyRequest,
+  ): Promise<LeaveApplicationRecord> {
+    if (!request.authUser) {
+      throw new UnauthorizedException("Authenticated user missing from request");
+    }
+    return this.leaveService.adminEditApplication(params.id, body, request.authUser);
   }
 
   @Post("applications/:id/approve")

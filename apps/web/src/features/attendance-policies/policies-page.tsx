@@ -5,12 +5,12 @@ import { Eye, Filter, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/calendar";
 import {
   ColumnVisibilityPopover,
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
@@ -505,44 +505,20 @@ export function AttendancePoliciesPage() {
                   />
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="flt-from"
-                    className="text-[11px] font-medium text-muted-foreground"
-                  >
-                    Created From
-                  </label>
-                  <DatePicker
-                    id="flt-from"
-                    className="h-8 text-xs"
-                    placeholder="Start date"
-                    value={createdFrom}
-                    onChange={(val) => {
-                      setCreatedFrom(val);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="flt-to" className="text-[11px] font-medium text-muted-foreground">
-                    Created To
-                  </label>
-                  <DatePicker
-                    id="flt-to"
-                    className="h-8 text-xs"
-                    placeholder="End date"
-                    value={createdTo}
-                    onChange={(val) => {
-                      setCreatedTo(val);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-              </div>
             </div>
           </Popover>
+
+          <DateRangePicker
+            id="policy-created-range"
+            placeholder="Created date"
+            from={createdFrom}
+            to={createdTo}
+            onChange={({ from, to }) => {
+              setCreatedFrom(from);
+              setCreatedTo(to);
+              setPage(1);
+            }}
+          />
 
           <ColumnVisibilityPopover
             open={columnsOpen}

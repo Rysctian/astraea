@@ -18,14 +18,15 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { EditedBadge } from "@/components/ui/application-audit-trail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/calendar";
 import {
   ColumnVisibilityPopover,
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Dialog,
   DialogContent,
@@ -400,6 +401,10 @@ export function CorrectionsPage() {
               <Badge variant={meta.variant} dotColor={meta.dotColor}>
                 {meta.label}
               </Badge>
+              <EditedBadge
+                editedByName={row.original.lastEditedByName}
+                editedAt={row.original.lastEditedAt}
+              />
               {row.original.autoApproved ? (
                 <Badge variant="purple" className="text-[10px]">
                   Auto
@@ -513,9 +518,7 @@ export function CorrectionsPage() {
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              Attendance Corrections
-            </h1>
+            <h1 className="text-2xl tracking-tight text-foreground">Attendance Corrections</h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Preview recorded daily logs, file AM/PM punch corrections with before-and-after
               snapshots, and sync approved updates directly into DTR logs.
@@ -616,41 +619,20 @@ export function CorrectionsPage() {
                     })}
                   </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label htmlFor="corr-flt-from" className="text-[11px] text-muted-foreground">
-                      Submitted From
-                    </label>
-                    <DatePicker
-                      id="corr-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start"
-                      value={submittedFrom}
-                      onChange={(val) => {
-                        setSubmittedFrom(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="corr-flt-to" className="text-[11px] text-muted-foreground">
-                      Submitted To
-                    </label>
-                    <DatePicker
-                      id="corr-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End"
-                      value={submittedTo}
-                      onChange={(val) => {
-                        setSubmittedTo(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
               </div>
             </Popover>
+
+            <DateRangePicker
+              id="corr-submitted-range"
+              placeholder="Submitted date"
+              from={submittedFrom}
+              to={submittedTo}
+              onChange={({ from, to }) => {
+                setSubmittedFrom(from);
+                setSubmittedTo(to);
+                setPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={columnsOpen}
@@ -708,7 +690,7 @@ export function CorrectionsPage() {
         {activeSelectedRows.length > 0 ? (
           <section
             aria-label="Bulk correction actions"
-            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-xl backdrop-blur-md"
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 shadow-sm backdrop-blur-md"
           >
             <span className="text-xs font-medium text-foreground">
               {activeSelectedRows.length} selected

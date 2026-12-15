@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { InspectorPanel } from "@/components/ui/inspector";
 import { SelectMenu } from "@/components/ui/select";
 import { TimePicker } from "@/components/ui/time-picker";
@@ -231,12 +231,13 @@ export function HolidayInspector({
         className="space-y-4"
       >
         <Field>
-          <FieldLabel htmlFor="holiday-title">Title</FieldLabel>
+          <FieldLabel htmlFor="holiday-title" required>
+            Title
+          </FieldLabel>
           <Input
             id="holiday-title"
             placeholder="Add a holiday or suspension title"
             disabled={!canMutate}
-            className="h-9.5 rounded-xl text-xs"
             {...form.register("title")}
           />
           <FieldError message={form.formState.errors.title?.message} />
@@ -379,17 +380,19 @@ export function HolidayInspector({
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="holiday-location">Location or proclamation ref</FieldLabel>
+          <FieldLabel htmlFor="holiday-location" optional>
+            Location or proclamation ref
+          </FieldLabel>
           <div className="relative">
             <MapPin
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/75"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/75"
               aria-hidden="true"
             />
             <Input
               id="holiday-location"
               placeholder="Nationwide, city charter, or memo reference"
               disabled={!canMutate}
-              className="h-9 rounded-xl pl-8.5 text-xs"
+              className="pl-9"
               {...form.register("locationLabel")}
             />
           </div>
@@ -488,13 +491,15 @@ export function HolidayInspector({
 
         {/* Optional Notes */}
         <Field>
-          <FieldLabel htmlFor="holiday-remarks">Notes</FieldLabel>
-          <textarea
+          <FieldLabel htmlFor="holiday-remarks" optional>
+            Notes
+          </FieldLabel>
+          <Textarea
             id="holiday-remarks"
             rows={2}
             disabled={!canMutate}
             placeholder="Optional payroll instructions or announcement notes..."
-            className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-[72px] resize-none"
             {...form.register("remarks")}
           />
           <FieldError message={form.formState.errors.remarks?.message} />

@@ -15,12 +15,12 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/calendar";
 import {
   ColumnVisibilityPopover,
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
 import { KpiStrip } from "@/components/ui/kpi-strip";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
@@ -282,9 +282,7 @@ export function AttendancePage() {
     <div className="flex flex-col gap-5 px-6 py-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Attendance &amp; Logs
-          </h1>
+          <h1 className="text-2xl tracking-tight text-foreground">Attendance &amp; Logs</h1>
           <p className="mt-1 text-xs text-muted-foreground">
             Daily Time Record (DTR) evaluation, manual time entry, and bulk attendance log imports.
           </p>
@@ -415,32 +413,25 @@ export function AttendancePage() {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="dtr-from" className="text-[11px] font-medium text-muted-foreground">
-                  From Date
+              <div className="space-y-1 sm:col-span-2">
+                <label
+                  htmlFor="dtr-range"
+                  className="text-[11px] font-medium text-muted-foreground"
+                >
+                  Date Range
                 </label>
-                <DatePicker
-                  id="dtr-from"
+                <DateRangePicker
+                  id="dtr-range"
                   allowClear={false}
-                  value={fromDate}
-                  onChange={(val) => {
+                  align="end"
+                  from={fromDate}
+                  to={toDate}
+                  placeholder="Select DTR range"
+                  className="w-full [&>button]:h-9 [&>button]:w-full [&>button]:justify-start"
+                  onChange={({ from, to }) => {
                     setSelectedPresetKey("");
-                    setFromDate(val);
-                  }}
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="dtr-to" className="text-[11px] font-medium text-muted-foreground">
-                  To Date
-                </label>
-                <DatePicker
-                  id="dtr-to"
-                  allowClear={false}
-                  value={toDate}
-                  onChange={(val) => {
-                    setSelectedPresetKey("");
-                    setToDate(val);
+                    setFromDate(from);
+                    setToDate(to);
                   }}
                 />
               </div>
@@ -744,47 +735,20 @@ export function AttendancePage() {
                     ]}
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="log-flt-from"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Log From
-                    </label>
-                    <DatePicker
-                      id="log-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start"
-                      value={logDateFrom}
-                      onChange={(val) => {
-                        setLogDateFrom(val);
-                        setLogPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="log-flt-to"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Log To
-                    </label>
-                    <DatePicker
-                      id="log-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End"
-                      value={logDateTo}
-                      onChange={(val) => {
-                        setLogDateTo(val);
-                        setLogPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
               </div>
             </Popover>
+
+            <DateRangePicker
+              id="log-flt-range"
+              placeholder="Log date"
+              from={logDateFrom}
+              to={logDateTo}
+              onChange={({ from, to }) => {
+                setLogDateFrom(from);
+                setLogDateTo(to);
+                setLogPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={logColumnsOpen}

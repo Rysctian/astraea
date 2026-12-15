@@ -1,6 +1,7 @@
 import {
   index,
   integer,
+  jsonb,
   pgTable,
   serial,
   text,
@@ -84,7 +85,45 @@ export const applicationApprovals = pgTable(
   ],
 );
 
+export interface ApplicationAuditChangeRow {
+  field: string;
+  before: string;
+  after: string;
+}
+
+/**
+ * Immutable audit trail of administrator edits on online applications
+ * (overtime, official_business, correction, leave).
+ */
+export const applicationAuditLogs = pgTable(
+  "application_audit_logs",
+  {
+    id: serial("id").primaryKey(),
+    applicationType: varchar("application_type", { length: 32 }).notNull(),
+    applicationId: integer("application_id").notNull(),
+    employeeId: varchar("employee_id", { length: 30 })
+      .notNull()
+      .references(() => employees.employeeId, { onDelete: "cascade" }),
+    action: varchar("action", { length: 32 }).notNull().default("admin_edit"),
+    editedByUserId: uuid("edited_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    editedByName: varchar("edited_by_name", { length: 160 }).notNull(),
+    reason: text("reason").notNull(),
+    changes: jsonb("changes").$type<ApplicationAuditChangeRow[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("application_audit_logs_type_app_idx").on(
+      table.applicationType,
+      table.applicationId,
+      table.createdAt,
+    ),
+    index("application_audit_logs_emp_idx").on(table.employeeId),
+  ],
+);
+
 export type ApproverSetupRow = typeof approverSetups.$inferSelect;
 export type NewApproverSetupRow = typeof approverSetups.$inferInsert;
 export type ApplicationApprovalRow = typeof applicationApprovals.$inferSelect;
 export type NewApplicationApprovalRow = typeof applicationApprovals.$inferInsert;
+export type ApplicationAuditLogRow = typeof applicationAuditLogs.$inferSelect;
+export type NewApplicationAuditLogRow = typeof applicationAuditLogs.$inferInsert;

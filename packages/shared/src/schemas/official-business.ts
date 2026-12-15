@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { ApplicationApprovalStepRecord, ApprovalStatus } from "./approvals.js";
+import {
+  type ApplicationApprovalStepRecord,
+  type ApplicationAuditLogRecord,
+  type ApprovalStatus,
+  adminEditReasonSchema,
+} from "./approvals.js";
 import { normalizeOvertimeTime, parseTimeToSeconds } from "./overtime.js";
 import { paginationQuerySchema } from "./pagination.js";
 
@@ -119,6 +124,65 @@ export type CreateOfficialBusinessApplicationDto = z.infer<
   typeof createOfficialBusinessApplicationSchema
 >;
 
+export const adminEditOfficialBusinessSchema = z
+  .object({
+    obType: z.enum(OB_TYPES),
+    destination: z
+      .string()
+      .trim()
+      .max(255, "Destination cannot exceed 255 characters")
+      .optional()
+      .nullable(),
+    reason: z
+      .string()
+      .trim()
+      .min(1, "Reason is required")
+      .max(5000, "Reason cannot exceed 5,000 characters"),
+    details: z
+      .array(officialBusinessDetailInputSchema)
+      .min(1, "Add at least one schedule window")
+      .max(100, "Maximum of 100 schedule windows per submission"),
+    editReason: adminEditReasonSchema,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const cleanedDest = (data.destination ?? "").trim();
+    if (data.obType === "ob" && cleanedDest.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["destination"],
+        message: "Destination is required for Official Business (OB) requests",
+      });
+    }
+
+    const byDate = new Map<string, Array<{ index: number; startSec: number; endSec: number }>>();
+    data.details.forEach((slot, index) => {
+      const list = byDate.get(slot.date) ?? [];
+      list.push({
+        index,
+        startSec: parseTimeToSeconds(slot.startTime),
+        endSec: parseTimeToSeconds(slot.endTime),
+      });
+      byDate.set(slot.date, list);
+    });
+    for (const [date, slots] of byDate.entries()) {
+      const sorted = [...slots].sort((a, b) => a.startSec - b.startSec);
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const curr = sorted[i];
+        if (prev && curr && curr.startSec < prev.endSec) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["details", curr.index, "startTime"],
+            message: `Schedule window overlaps another slot on ${date}`,
+          });
+        }
+      }
+    }
+  });
+
+export type AdminEditOfficialBusinessDto = z.infer<typeof adminEditOfficialBusinessSchema>;
+
 export const listOfficialBusinessApplicationsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
   obTypes: z.string().trim().max(40).optional(),
@@ -167,6 +231,10 @@ export interface OfficialBusinessApplicationRecord {
   canApprove: boolean;
   canDisapprove: boolean;
   canCancel: boolean;
+  canEdit: boolean;
+  lastEditedByName: string | null;
+  lastEditedAt: string | null;
+  auditTrail: ApplicationAuditLogRecord[];
   createdAt: string;
   updatedAt: string;
 }

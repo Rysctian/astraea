@@ -1,4 +1,4 @@
-export { applicationApprovals, approverSetups } from "./approvals.js";
+export { applicationApprovals, applicationAuditLogs, approverSetups } from "./approvals.js";
 export { employeeAttendance, employeeAttendanceLogs, employeeLogs } from "./attendance.js";
 export { attendancePolicies } from "./attendance-policies.js";
 export { correctionApplicationDetails, correctionApplications } from "./corrections.js";

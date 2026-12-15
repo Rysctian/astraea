@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { ApplicationApprovalStepRecord, ApprovalStatus } from "./approvals.js";
+import {
+  type ApplicationApprovalStepRecord,
+  type ApplicationAuditLogRecord,
+  type ApprovalStatus,
+  adminEditReasonSchema,
+} from "./approvals.js";
 import { normalizeOvertimeTime, parseTimeToSeconds } from "./overtime.js";
 import { paginationQuerySchema } from "./pagination.js";
 
@@ -118,6 +123,36 @@ export const createCorrectionApplicationSchema = z
 
 export type CreateCorrectionApplicationDto = z.infer<typeof createCorrectionApplicationSchema>;
 
+export const adminEditCorrectionSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .min(1, "Reason is required")
+      .max(5000, "Reason cannot exceed 5,000 characters"),
+    details: z
+      .array(correctionDetailInputSchema)
+      .min(1, "Add at least one date to correct")
+      .max(100, "Maximum of 100 dates per correction request"),
+    editReason: adminEditReasonSchema,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const seen = new Set<string>();
+    data.details.forEach((row, index) => {
+      if (seen.has(row.date)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["details", index, "date"],
+          message: `Duplicate calendar date ${row.date} in correction submission`,
+        });
+      }
+      seen.add(row.date);
+    });
+  });
+
+export type AdminEditCorrectionDto = z.infer<typeof adminEditCorrectionSchema>;
+
 export const previewCorrectionLogsQuerySchema = z.object({
   employeeId: z.string().trim().min(1).max(30).optional(),
   date: z.string().regex(DATE_REGEX, "Date must be YYYY-MM-DD"),
@@ -190,6 +225,10 @@ export interface CorrectionApplicationRecord {
   canApprove: boolean;
   canDisapprove: boolean;
   canCancel: boolean;
+  canEdit: boolean;
+  lastEditedByName: string | null;
+  lastEditedAt: string | null;
+  auditTrail: ApplicationAuditLogRecord[];
   createdAt: string;
   updatedAt: string;
 }

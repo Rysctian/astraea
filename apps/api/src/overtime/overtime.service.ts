@@ -17,6 +17,8 @@ import {
   users,
 } from "@starter/db";
 import {
+  type AdminEditOvertimeDto,
+  type ApplicationAuditChange,
   type ApprovalStatus,
   type CreateOvertimeApplicationDto,
   type CreateOvertimeBatchResult,
@@ -679,6 +681,104 @@ export class OvertimeService {
     return this.getApplicationById(id, user);
   }
 
+  async adminEditApplication(
+    id: number,
+    dto: AdminEditOvertimeDto,
+    user: User,
+  ): Promise<OvertimeApplicationRecord> {
+    const actor = await this.resolveActor(user);
+    if (!actor.isAdmin || !actor.canUpdate) {
+      throw new ForbiddenException("Only administrators can edit overtime applications");
+    }
+
+    const formatOtSlots = (
+      slots: Array<{ date: string; startTime: string; endTime: string; breakSeconds: number }>,
+    ) =>
+      slots
+        .map(
+          (s) =>
+            `${s.date} ${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}${s.breakSeconds > 0 ? ` (${Math.round(s.breakSeconds / 60)}m break)` : ""}`,
+        )
+        .join("; ");
+
+    await this.db.transaction(async (tx) => {
+      const [app] = await tx
+        .select()
+        .from(overtimeApplications)
+        .where(eq(overtimeApplications.id, id))
+        .for("update");
+
+      if (!app) {
+        throw new NotFoundException(`Overtime application #${id} not found`);
+      }
+
+      const oldDetails = await tx
+        .select()
+        .from(overtimeApplicationDetails)
+        .where(eq(overtimeApplicationDetails.overtimeApplicationId, id))
+        .orderBy(asc(overtimeApplicationDetails.date), asc(overtimeApplicationDetails.startTime));
+
+      const nextDetails = dto.details.map((slot) => {
+        const startSec = parseTimeToSeconds(slot.startTime);
+        const endSec = parseTimeToSeconds(slot.endTime);
+        const gross = endSec - startSec;
+        const requestedSeconds = gross - slot.breakSeconds;
+        if (requestedSeconds <= 0) {
+          throw new BadRequestException(
+            `Net overtime duration on ${slot.date} must be greater than zero`,
+          );
+        }
+        return {
+          date: slot.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          breakSeconds: slot.breakSeconds,
+          requestedSeconds,
+        };
+      });
+
+      const changes: ApplicationAuditChange[] = [];
+      const nextReason = dto.reason.trim();
+      if (app.reason.trim() !== nextReason) {
+        changes.push({ field: "Reason", before: app.reason, after: nextReason });
+      }
+
+      const oldSlotSummary = formatOtSlots(oldDetails);
+      const newSlotSummary = formatOtSlots(nextDetails);
+      if (oldSlotSummary !== newSlotSummary) {
+        changes.push({ field: "Overtime Slots", before: oldSlotSummary, after: newSlotSummary });
+      }
+
+      await this.approvalEngine.recordEditAudit(tx, {
+        applicationType: "overtime",
+        applicationId: app.id,
+        employeeId: app.employeeId,
+        editedByUserId: actor.userId,
+        editedByName: user.name,
+        reason: dto.editReason,
+        changes,
+      });
+
+      await tx
+        .update(overtimeApplications)
+        .set({ reason: nextReason, updatedAt: new Date() })
+        .where(eq(overtimeApplications.id, app.id));
+
+      await tx
+        .delete(overtimeApplicationDetails)
+        .where(eq(overtimeApplicationDetails.overtimeApplicationId, app.id));
+
+      await tx.insert(overtimeApplicationDetails).values(
+        nextDetails.map((d) => ({
+          overtimeApplicationId: app.id,
+          ...d,
+        })),
+      );
+    });
+
+    return this.getApplicationById(id, user);
+  }
+
   private async hydrateApplications(
     apps: Array<typeof overtimeApplications.$inferSelect>,
     actor: ResolvedActor,
@@ -691,7 +791,7 @@ export class OvertimeService {
       new Set(apps.map((a) => a.filedByUserId).filter((id): id is string => id !== null)),
     );
 
-    const [detailRows, empRows, filerRows, approvalsMap] = await Promise.all([
+    const [detailRows, empRows, filerRows, approvalsMap, auditMap] = await Promise.all([
       this.db
         .select()
         .from(overtimeApplicationDetails)
@@ -719,6 +819,7 @@ export class OvertimeService {
             .where(inArray(users.id, filerIds))
         : Promise.resolve([]),
       this.approvalEngine.loadApprovalStepsMap(this.db, "overtime", appIds),
+      this.approvalEngine.loadAuditTrailsMap(this.db, "overtime", appIds),
     ]);
 
     const empMap = new Map(empRows.map((e) => [e.employeeId, e]));
@@ -742,6 +843,8 @@ export class OvertimeService {
       const emp = empMap.get(app.employeeId);
       const details = detailsMap.get(app.id) ?? [];
       const approvals = approvalsMap.get(app.id) ?? [];
+      const auditTrail = auditMap.get(app.id) ?? [];
+      const latestAudit = auditTrail[0] ?? null;
       const totalRequestedSeconds = details.reduce((sum, d) => sum + d.requestedSeconds, 0);
       const totalBreakSeconds = details.reduce((sum, d) => sum + d.breakSeconds, 0);
 
@@ -773,6 +876,10 @@ export class OvertimeService {
         details,
         approvals,
         ...actionability,
+        canEdit: actor.isAdmin && actor.canUpdate,
+        lastEditedByName: latestAudit?.editedByName ?? null,
+        lastEditedAt: latestAudit?.createdAt ?? null,
+        auditTrail,
         createdAt: app.createdAt.toISOString(),
         updatedAt: app.updatedAt.toISOString(),
       };

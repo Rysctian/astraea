@@ -6,25 +6,52 @@ export function FieldGroup({ className, ...props }: HTMLAttributes<HTMLDivElemen
 }
 
 export function Field({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("grid gap-2", className)} {...props} />;
+  return <div className={cn("grid gap-1.5", className)} {...props} />;
 }
 
-export function FieldLabel({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
-  return (
+export function FieldLabel({
+  className,
+  children,
+  required,
+  optional,
+  ...props
+}: LabelHTMLAttributes<HTMLLabelElement> & {
+  required?: boolean;
+  optional?: boolean;
+}) {
+  const labelEl = (
     // biome-ignore lint/a11y/noLabelWithoutControl: Reusable label primitive paired via htmlFor by caller
     <label
       className={cn(
-        "text-sm font-medium leading-none text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
+        "text-[12.5px] font-medium leading-none text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </label>
+  );
+
+  if (!required && !optional) {
+    return labelEl;
+  }
+
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      {labelEl}
+      <span className="text-[11.5px] font-normal leading-none text-muted-foreground">
+        {required ? "Required" : "Optional"}
+      </span>
+    </div>
   );
 }
 
 export function FieldDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={cn("text-xs leading-relaxed text-muted-foreground", className)} {...props} />
+    <p
+      className={cn("text-[11.5px] font-normal leading-relaxed text-muted-foreground", className)}
+      {...props}
+    />
   );
 }
 
@@ -37,7 +64,11 @@ export function FieldError({
     return null;
   }
   return (
-    <p role="alert" className={cn("text-xs font-medium text-destructive", className)} {...props}>
+    <p
+      role="alert"
+      className={cn("text-[11.5px] font-normal text-destructive", className)}
+      {...props}
+    >
       {message}
     </p>
   );

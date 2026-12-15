@@ -5,12 +5,12 @@ import { Filter, Pencil, Plus, Search, Shield, ShieldCheck, Trash2, Users } from
 import { useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/calendar";
 import {
   ColumnVisibilityPopover,
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { GradientAvatar } from "@/components/ui/kpi-strip";
@@ -106,7 +106,6 @@ export function UsersPage() {
   const [rolesSorting, setRolesSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
   const [rolesVisibility, setRolesVisibility] =
     useState<ColumnVisibilityState>(DEFAULT_ROLE_VISIBILITY);
-  const [rolesFilterOpen, setRolesFilterOpen] = useState(false);
   const [rolesColumnsOpen, setRolesColumnsOpen] = useState(false);
 
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false);
@@ -540,8 +539,7 @@ export function UsersPage() {
     totalPages: 1,
   };
 
-  const userFilterCount = (roleIdFilter ? 1 : 0) + (createdFrom ? 1 : 0) + (createdTo ? 1 : 0);
-  const roleFilterCount = (rolesCreatedFrom ? 1 : 0) + (rolesCreatedTo ? 1 : 0);
+  const userFilterCount = roleIdFilter ? 1 : 0;
 
   return (
     <div className="flex flex-col gap-5 px-6 py-6">
@@ -701,47 +699,20 @@ export function UsersPage() {
                     ]}
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="usr-flt-from"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Created From
-                    </label>
-                    <DatePicker
-                      id="usr-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start"
-                      value={createdFrom}
-                      onChange={(val) => {
-                        setCreatedFrom(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="usr-flt-to"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Created To
-                    </label>
-                    <DatePicker
-                      id="usr-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End"
-                      value={createdTo}
-                      onChange={(val) => {
-                        setCreatedTo(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
               </div>
             </Popover>
+
+            <DateRangePicker
+              id="usr-created-range"
+              placeholder="Created date"
+              from={createdFrom}
+              to={createdTo}
+              onChange={({ from, to }) => {
+                setCreatedFrom(from);
+                setCreatedTo(to);
+                setPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={columnsOpen}
@@ -822,86 +793,17 @@ export function UsersPage() {
               />
             </div>
 
-            <Popover
-              open={rolesFilterOpen}
-              onOpenChange={setRolesFilterOpen}
-              className="w-72 p-3"
-              trigger={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 gap-1.5 text-xs"
-                  onClick={() => setRolesFilterOpen((o) => !o)}
-                >
-                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Filter</span>
-                  {roleFilterCount > 0 ? (
-                    <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                      {roleFilterCount}
-                    </Badge>
-                  ) : null}
-                </Button>
-              }
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <PopoverLabel className="p-0">Role Filters</PopoverLabel>
-                  {roleFilterCount > 0 ? (
-                    <button
-                      type="button"
-                      className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
-                      onClick={() => {
-                        setRolesCreatedFrom("");
-                        setRolesCreatedTo("");
-                        setRolesPage(1);
-                      }}
-                    >
-                      Clear all
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="role-flt-from"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Created From
-                    </label>
-                    <DatePicker
-                      id="role-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start"
-                      value={rolesCreatedFrom}
-                      onChange={(val) => {
-                        setRolesCreatedFrom(val);
-                        setRolesPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="role-flt-to"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Created To
-                    </label>
-                    <DatePicker
-                      id="role-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End"
-                      value={rolesCreatedTo}
-                      onChange={(val) => {
-                        setRolesCreatedTo(val);
-                        setRolesPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </Popover>
+            <DateRangePicker
+              id="role-created-range"
+              placeholder="Created date"
+              from={rolesCreatedFrom}
+              to={rolesCreatedTo}
+              onChange={({ from, to }) => {
+                setRolesCreatedFrom(from);
+                setRolesCreatedTo(to);
+                setRolesPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={rolesColumnsOpen}

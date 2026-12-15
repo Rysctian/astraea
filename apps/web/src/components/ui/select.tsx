@@ -9,7 +9,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
       <select
         data-slot="select"
         className={cn(
-          "flex h-9 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-border bg-background py-1 pr-8 pl-3 text-xs font-medium text-foreground transition-[color,box-shadow,border-color] hover:border-input hover:bg-muted/35 focus-visible:border-foreground/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-foreground/8 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-9.5 w-full min-w-0 cursor-pointer appearance-none rounded-xl border border-border/95 bg-background py-1.5 pr-9 pl-3.5 text-[12.5px] font-normal text-foreground transition-[color,box-shadow,border-color] hover:border-foreground/25 focus-visible:border-foreground/45 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-foreground/8 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}
@@ -59,10 +59,10 @@ export function SelectMenu({
           aria-expanded={open}
           data-state={open ? "open" : "closed"}
           className={cn(
-            "inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-background px-3 py-1.5 text-left text-xs font-medium text-foreground transition-all duration-150 hover:border-input hover:bg-muted/35 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "inline-flex h-9.5 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border bg-background px-3.5 py-1.5 text-left text-[12.5px] font-normal text-foreground transition-all duration-150 hover:border-foreground/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
             open
-              ? "border-foreground/40 ring-3 ring-foreground/8"
-              : "border-border focus-visible:border-foreground/40 focus-visible:ring-3 focus-visible:ring-foreground/8",
+              ? "border-foreground/45 ring-3 ring-foreground/8"
+              : "border-border/95 focus-visible:border-foreground/45 focus-visible:ring-3 focus-visible:ring-foreground/8",
             className,
           )}
         >

@@ -1,11 +1,20 @@
 import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
-import { applicationApprovals, approverSetups, type Database, employees, users } from "@starter/db";
+import {
+  applicationApprovals,
+  applicationAuditLogs,
+  approverSetups,
+  type Database,
+  employees,
+  users,
+} from "@starter/db";
 import type {
   ApplicationApprovalStepRecord,
+  ApplicationAuditChange,
+  ApplicationAuditLogRecord,
   ApplicationType,
   ApprovalStatus,
 } from "@starter/shared";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 export type ApprovalTx = Pick<Database, "select" | "insert" | "update" | "delete">;
 
@@ -421,6 +430,78 @@ export class ApprovalEngineService {
         remarks: r.remarks,
         actedAt: r.actedAt ? r.actedAt.toISOString() : null,
         actedByUserName: r.actedByUserName ?? null,
+      });
+      map.set(r.applicationId, list);
+    }
+
+    return map;
+  }
+
+  /**
+   * Appends an immutable administrator edit record to `application_audit_logs` inside the caller's transaction.
+   */
+  async recordEditAudit(
+    tx: ApprovalTx,
+    params: {
+      applicationType: ApplicationType;
+      applicationId: number;
+      employeeId: string;
+      editedByUserId: string;
+      editedByName: string;
+      reason: string;
+      changes: ApplicationAuditChange[];
+    },
+  ): Promise<void> {
+    if (params.changes.length === 0) {
+      throw new BadRequestException("No changes detected to save");
+    }
+
+    await tx.insert(applicationAuditLogs).values({
+      applicationType: params.applicationType,
+      applicationId: params.applicationId,
+      employeeId: params.employeeId,
+      action: "admin_edit",
+      editedByUserId: params.editedByUserId,
+      editedByName: params.editedByName,
+      reason: params.reason.trim(),
+      changes: params.changes,
+    });
+  }
+
+  /**
+   * Batch loads audit trail entries keyed by `applicationId` (newest first).
+   */
+  async loadAuditTrailsMap(
+    db: Pick<Database, "select">,
+    applicationType: ApplicationType,
+    applicationIds: number[],
+  ): Promise<Map<number, ApplicationAuditLogRecord[]>> {
+    const map = new Map<number, ApplicationAuditLogRecord[]>();
+    if (applicationIds.length === 0) {
+      return map;
+    }
+
+    const rows = await db
+      .select()
+      .from(applicationAuditLogs)
+      .where(
+        and(
+          eq(applicationAuditLogs.applicationType, applicationType),
+          inArray(applicationAuditLogs.applicationId, applicationIds),
+        ),
+      )
+      .orderBy(desc(applicationAuditLogs.createdAt), desc(applicationAuditLogs.id));
+
+    for (const r of rows) {
+      const list = map.get(r.applicationId) ?? [];
+      list.push({
+        id: r.id,
+        action: r.action,
+        editedByUserId: r.editedByUserId,
+        editedByName: r.editedByName,
+        reason: r.reason,
+        changes: Array.isArray(r.changes) ? r.changes : [],
+        createdAt: r.createdAt.toISOString(),
       });
       map.set(r.applicationId, list);
     }

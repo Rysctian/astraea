@@ -1,7 +1,7 @@
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../client.js";
-import { applicationApprovals, approverSetups } from "./approvals.js";
+import { applicationApprovals, applicationAuditLogs, approverSetups } from "./approvals.js";
 import { employeeAttendance, employeeAttendanceLogs, employeeLogs } from "./attendance.js";
 import { attendancePolicies } from "./attendance-policies.js";
 import { correctionApplicationDetails, correctionApplications } from "./corrections.js";
@@ -88,6 +88,7 @@ describe("database schema", () => {
     expect(getTableConfig(employeeAttendanceLogs).name).toBe("employee_attendance_logs");
     expect(getTableConfig(approverSetups).name).toBe("approver_setups");
     expect(getTableConfig(applicationApprovals).name).toBe("application_approvals");
+    expect(getTableConfig(applicationAuditLogs).name).toBe("application_audit_logs");
     expect(getTableConfig(overtimeApplications).name).toBe("overtime_applications");
     expect(getTableConfig(overtimeApplicationDetails).name).toBe("overtime_application_details");
     expect(getTableConfig(leavePolicies).name).toBe("leave_policies");

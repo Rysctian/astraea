@@ -14,6 +14,8 @@ import {
   users,
 } from "@starter/db";
 import type {
+  AdminEditOfficialBusinessDto,
+  ApplicationAuditChange,
   ApprovalStatus,
   CreateOfficialBusinessApplicationDto,
   CreateOfficialBusinessBatchResult,
@@ -589,6 +591,103 @@ export class OfficialBusinessService {
     return this.getApplicationById(id, user);
   }
 
+  async adminEditApplication(
+    id: number,
+    dto: AdminEditOfficialBusinessDto,
+    user: User,
+  ): Promise<OfficialBusinessApplicationRecord> {
+    const actor = await this.resolveActor(user);
+    if (!actor.isAdmin || !actor.canUpdate) {
+      throw new ForbiddenException("Only administrators can edit OB/WFH applications");
+    }
+
+    const formatObSlots = (slots: Array<{ date: string; startTime: string; endTime: string }>) =>
+      slots.map((s) => `${s.date} ${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}`).join("; ");
+
+    await this.db.transaction(async (tx) => {
+      const [app] = await tx
+        .select()
+        .from(officialBusinessApplications)
+        .where(eq(officialBusinessApplications.id, id))
+        .for("update");
+
+      if (!app) {
+        throw new NotFoundException(`Official business application #${id} not found`);
+      }
+
+      const oldDetails = await tx
+        .select()
+        .from(officialBusinessApplicationDetails)
+        .where(eq(officialBusinessApplicationDetails.officialBusinessApplicationId, id))
+        .orderBy(
+          asc(officialBusinessApplicationDetails.date),
+          asc(officialBusinessApplicationDetails.startTime),
+        );
+
+      const nextDestination = dto.obType === "wfh" ? null : (dto.destination?.trim() ?? null);
+      const nextReason = dto.reason.trim();
+      const changes: ApplicationAuditChange[] = [];
+
+      if (app.obType !== dto.obType) {
+        changes.push({
+          field: "Request Type",
+          before: app.obType.toUpperCase(),
+          after: dto.obType.toUpperCase(),
+        });
+      }
+      if ((app.destination ?? "") !== (nextDestination ?? "")) {
+        changes.push({
+          field: "Destination",
+          before: app.destination || "—",
+          after: nextDestination || "—",
+        });
+      }
+      if (app.reason.trim() !== nextReason) {
+        changes.push({ field: "Reason", before: app.reason, after: nextReason });
+      }
+      const oldSlotSummary = formatObSlots(oldDetails);
+      const newSlotSummary = formatObSlots(dto.details);
+      if (oldSlotSummary !== newSlotSummary) {
+        changes.push({ field: "Schedule Windows", before: oldSlotSummary, after: newSlotSummary });
+      }
+
+      await this.approvalEngine.recordEditAudit(tx, {
+        applicationType: "official_business",
+        applicationId: app.id,
+        employeeId: app.employeeId,
+        editedByUserId: actor.userId,
+        editedByName: user.name,
+        reason: dto.editReason,
+        changes,
+      });
+
+      await tx
+        .update(officialBusinessApplications)
+        .set({
+          obType: dto.obType,
+          destination: nextDestination,
+          reason: nextReason,
+          updatedAt: new Date(),
+        })
+        .where(eq(officialBusinessApplications.id, app.id));
+
+      await tx
+        .delete(officialBusinessApplicationDetails)
+        .where(eq(officialBusinessApplicationDetails.officialBusinessApplicationId, app.id));
+
+      await tx.insert(officialBusinessApplicationDetails).values(
+        dto.details.map((d) => ({
+          officialBusinessApplicationId: app.id,
+          date: d.date,
+          startTime: d.startTime,
+          endTime: d.endTime,
+        })),
+      );
+    });
+
+    return this.getApplicationById(id, user);
+  }
+
   private async hydrateApplications(
     apps: Array<typeof officialBusinessApplications.$inferSelect>,
     actor: ResolvedObActor,
@@ -601,7 +700,7 @@ export class OfficialBusinessService {
       new Set(apps.map((a) => a.filedByUserId).filter((id): id is string => id !== null)),
     );
 
-    const [detailRows, empRows, filerRows, approvalsMap] = await Promise.all([
+    const [detailRows, empRows, filerRows, approvalsMap, auditMap] = await Promise.all([
       this.db
         .select()
         .from(officialBusinessApplicationDetails)
@@ -629,6 +728,7 @@ export class OfficialBusinessService {
             .where(inArray(users.id, filerIds))
         : Promise.resolve([]),
       this.approvalEngine.loadApprovalStepsMap(this.db, "official_business", appIds),
+      this.approvalEngine.loadAuditTrailsMap(this.db, "official_business", appIds),
     ]);
 
     const empMap = new Map(empRows.map((e) => [e.employeeId, e]));
@@ -650,6 +750,8 @@ export class OfficialBusinessService {
       const emp = empMap.get(app.employeeId);
       const details = detailsMap.get(app.id) ?? [];
       const approvals = approvalsMap.get(app.id) ?? [];
+      const auditTrail = auditMap.get(app.id) ?? [];
+      const latestAudit = auditTrail[0] ?? null;
 
       const actionability = computeStepActionability({
         parentStatus: app.status as ApprovalStatus,
@@ -679,6 +781,10 @@ export class OfficialBusinessService {
         details,
         approvals,
         ...actionability,
+        canEdit: actor.isAdmin && actor.canUpdate,
+        lastEditedByName: latestAudit?.editedByName ?? null,
+        lastEditedAt: latestAudit?.createdAt ?? null,
+        auditTrail,
         createdAt: app.createdAt.toISOString(),
         updatedAt: app.updatedAt.toISOString(),
       };

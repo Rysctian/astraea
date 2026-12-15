@@ -29,6 +29,7 @@ import {
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverLabel } from "@/components/ui/popover";
@@ -789,47 +790,20 @@ export function SchedulesPage() {
                     ]}
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="tpl-flt-from"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Created From
-                    </label>
-                    <DatePicker
-                      id="tpl-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start date"
-                      value={tplCreatedFrom}
-                      onChange={(val) => {
-                        setTplCreatedFrom(val);
-                        setTplPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="tpl-flt-to"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      Created To
-                    </label>
-                    <DatePicker
-                      id="tpl-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End date"
-                      value={tplCreatedTo}
-                      onChange={(val) => {
-                        setTplCreatedTo(val);
-                        setTplPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
               </div>
             </Popover>
+
+            <DateRangePicker
+              id="tpl-created-range"
+              placeholder="Created date"
+              from={tplCreatedFrom}
+              to={tplCreatedTo}
+              onChange={({ from, to }) => {
+                setTplCreatedFrom(from);
+                setTplCreatedTo(to);
+                setTplPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={tplColumnsOpen}

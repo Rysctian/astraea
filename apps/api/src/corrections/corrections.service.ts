@@ -18,6 +18,8 @@ import {
   users,
 } from "@starter/db";
 import type {
+  AdminEditCorrectionDto,
+  ApplicationAuditChange,
   ApprovalStatus,
   CorrectionApplicationDetailRecord,
   CorrectionApplicationRecord,
@@ -693,6 +695,124 @@ export class CorrectionsService {
     return this.getApplicationById(id, user);
   }
 
+  async adminEditApplication(
+    id: number,
+    dto: AdminEditCorrectionDto,
+    user: User,
+  ): Promise<CorrectionApplicationRecord> {
+    const actor = await this.resolveActor(user);
+    if (!actor.isAdmin || !actor.canUpdate) {
+      throw new ForbiddenException("Only administrators can edit attendance corrections");
+    }
+
+    const formatPunchRow = (d: {
+      date: string;
+      amIn: string | null;
+      amOut: string | null;
+      pmIn: string | null;
+      pmOut: string | null;
+    }) => {
+      const slots = [
+        d.amIn ? `AM In ${d.amIn.slice(0, 5)}` : null,
+        d.amOut ? `AM Out ${d.amOut.slice(0, 5)}` : null,
+        d.pmIn ? `PM In ${d.pmIn.slice(0, 5)}` : null,
+        d.pmOut ? `PM Out ${d.pmOut.slice(0, 5)}` : null,
+      ].filter(Boolean);
+      return `${d.date} (${slots.join(", ") || "—"})`;
+    };
+
+    await this.db.transaction(async (tx) => {
+      const [app] = await tx
+        .select()
+        .from(correctionApplications)
+        .where(eq(correctionApplications.id, id))
+        .for("update");
+      if (!app) {
+        throw new NotFoundException(`Attendance correction #${id} not found`);
+      }
+
+      const oldDetails = await tx
+        .select()
+        .from(correctionApplicationDetails)
+        .where(eq(correctionApplicationDetails.correctionApplicationId, id))
+        .orderBy(asc(correctionApplicationDetails.date));
+
+      const oldByDate = new Map(oldDetails.map((d) => [d.date, d]));
+      const nextReason = dto.reason.trim();
+      const sortedNext = [...dto.details].sort((a, b) => a.date.localeCompare(b.date));
+
+      const changes: ApplicationAuditChange[] = [];
+      if (app.reason.trim() !== nextReason) {
+        changes.push({ field: "Reason", before: app.reason, after: nextReason });
+      }
+      const oldSummary = oldDetails.map(formatPunchRow).join("; ");
+      const newSummary = sortedNext
+        .map((d) =>
+          formatPunchRow({
+            date: d.date,
+            amIn: d.amIn ?? null,
+            amOut: d.amOut ?? null,
+            pmIn: d.pmIn ?? null,
+            pmOut: d.pmOut ?? null,
+          }),
+        )
+        .join("; ");
+      if (oldSummary !== newSummary) {
+        changes.push({ field: "Corrected Punches", before: oldSummary, after: newSummary });
+      }
+
+      await this.approvalEngine.recordEditAudit(tx, {
+        applicationType: "correction",
+        applicationId: app.id,
+        employeeId: app.employeeId,
+        editedByUserId: actor.userId,
+        editedByName: user.name,
+        reason: dto.editReason,
+        changes,
+      });
+
+      if (app.status === "approved") {
+        await this.rollbackSyncedLogs(tx, app);
+      }
+
+      await tx
+        .update(correctionApplications)
+        .set({ reason: nextReason, updatedAt: new Date() })
+        .where(eq(correctionApplications.id, app.id));
+
+      await tx
+        .delete(correctionApplicationDetails)
+        .where(eq(correctionApplicationDetails.correctionApplicationId, app.id));
+
+      const insertedDetails = await tx
+        .insert(correctionApplicationDetails)
+        .values(
+          sortedNext.map((d) => {
+            const prev = oldByDate.get(d.date);
+            return {
+              correctionApplicationId: app.id,
+              date: d.date,
+              oldAmIn: prev?.oldAmIn ?? null,
+              oldAmOut: prev?.oldAmOut ?? null,
+              oldPmIn: prev?.oldPmIn ?? null,
+              oldPmOut: prev?.oldPmOut ?? null,
+              amIn: d.amIn ?? null,
+              amOut: d.amOut ?? null,
+              pmIn: d.pmIn ?? null,
+              pmOut: d.pmOut ?? null,
+            };
+          }),
+        )
+        .returning();
+
+      if (app.status === "approved") {
+        await this.syncCorrectionLogs(tx, app, insertedDetails, actor.userId);
+      }
+    });
+
+    return this.getApplicationById(id, user);
+  }
+
   /**
    * Synchronizes approved correction punches into `employee_logs` inside the caller's transaction:
    * - Deletes unlinked replaced `old` timestamps not present in the `new` set (Rule 9 protects attendance-linked logs)
@@ -836,7 +956,7 @@ export class CorrectionsService {
       new Set(apps.map((a) => a.filedByUserId).filter((id): id is string => id !== null)),
     );
 
-    const [detailRows, empRows, filerRows, approvalsMap] = await Promise.all([
+    const [detailRows, empRows, filerRows, approvalsMap, auditMap] = await Promise.all([
       this.db
         .select()
         .from(correctionApplicationDetails)
@@ -863,6 +983,7 @@ export class CorrectionsService {
             .where(inArray(users.id, filerIds))
         : Promise.resolve([]),
       this.approvalEngine.loadApprovalStepsMap(this.db, "correction", appIds),
+      this.approvalEngine.loadAuditTrailsMap(this.db, "correction", appIds),
     ]);
 
     const empMap = new Map(empRows.map((e) => [e.employeeId, e]));
@@ -890,6 +1011,8 @@ export class CorrectionsService {
       const emp = empMap.get(app.employeeId);
       const details = detailsMap.get(app.id) ?? [];
       const approvals = approvalsMap.get(app.id) ?? [];
+      const auditTrail = auditMap.get(app.id) ?? [];
+      const latestAudit = auditTrail[0] ?? null;
 
       const actionability = computeStepActionability({
         parentStatus: app.status as ApprovalStatus,
@@ -917,6 +1040,10 @@ export class CorrectionsService {
         details,
         approvals,
         ...actionability,
+        canEdit: actor.isAdmin && actor.canUpdate,
+        lastEditedByName: latestAudit?.editedByName ?? null,
+        lastEditedAt: latestAudit?.createdAt ?? null,
+        auditTrail,
         createdAt: app.createdAt.toISOString(),
         updatedAt: app.updatedAt.toISOString(),
       };

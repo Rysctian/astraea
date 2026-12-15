@@ -138,3 +138,25 @@ export interface ApplicationApprovalStepRecord {
   actedAt: string | null;
   actedByUserName: string | null;
 }
+
+export interface ApplicationAuditChange {
+  field: string;
+  before: string;
+  after: string;
+}
+
+export interface ApplicationAuditLogRecord {
+  id: number;
+  action: string;
+  editedByUserId: string | null;
+  editedByName: string;
+  reason: string;
+  changes: ApplicationAuditChange[];
+  createdAt: string;
+}
+
+export const adminEditReasonSchema = z
+  .string()
+  .trim()
+  .min(3, "Provide a brief edit reason for the audit trail (min 3 characters)")
+  .max(500, "Edit reason cannot exceed 500 characters");

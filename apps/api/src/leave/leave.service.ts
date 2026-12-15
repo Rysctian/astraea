@@ -22,6 +22,8 @@ import {
   users,
 } from "@starter/db";
 import {
+  type AdminEditLeaveDto,
+  type ApplicationAuditChange,
   type ApprovalStatus,
   type BulkAllocateCreditsResult,
   type BulkAllocateLeaveCreditsDto,
@@ -1926,6 +1928,192 @@ export class LeaveService {
     return this.getApplicationById(id, user);
   }
 
+  async adminEditApplication(
+    id: number,
+    dto: AdminEditLeaveDto,
+    user: User,
+  ): Promise<LeaveApplicationRecord> {
+    const actor = await this.resolveActor(user);
+    if (!actor.isAdmin || !actor.canUpdate) {
+      throw new ForbiddenException("Only administrators can edit leave applications");
+    }
+
+    const formatLeaveDays = (rows: Array<{ date: string; durationType: string }>) =>
+      rows
+        .map((r) =>
+          r.durationType === "whole_day"
+            ? r.date
+            : `${r.date} (${r.durationType === "half_day_am" ? "AM" : "PM"})`,
+        )
+        .join(", ");
+
+    await this.db.transaction(async (tx) => {
+      const [app] = await tx
+        .select()
+        .from(leaveApplications)
+        .where(eq(leaveApplications.id, id))
+        .for("update");
+      if (!app) {
+        throw new NotFoundException(`Leave application #${id} not found`);
+      }
+
+      const [oldType] = await tx
+        .select()
+        .from(leaveTypes)
+        .where(eq(leaveTypes.id, app.leaveTypeId))
+        .limit(1);
+      const [newType] = await tx
+        .select()
+        .from(leaveTypes)
+        .where(eq(leaveTypes.id, dto.leaveTypeId))
+        .limit(1);
+      if (!newType) {
+        throw new BadRequestException(`Leave type #${dto.leaveTypeId} does not exist`);
+      }
+
+      const oldDetails = await tx
+        .select()
+        .from(leaveApplicationDetails)
+        .where(eq(leaveApplicationDetails.leaveApplicationId, id))
+        .orderBy(asc(leaveApplicationDetails.date));
+
+      const sortedNext = [...dto.details].sort((a, b) => a.date.localeCompare(b.date));
+      const nextDateFrom = sortedNext[0]?.date ?? app.dateFrom;
+      const nextDateTo = sortedNext[sortedNext.length - 1]?.date ?? app.dateTo;
+      const nextTotalDaysNum = roundCreditValue(
+        sortedNext.reduce((sum, d) => sum + durationTypeToDayValue(d.durationType), 0),
+      );
+      const nextTotalDaysStr = formatCreditDecimal(nextTotalDaysNum);
+      const nextReason = dto.reason.trim();
+
+      const changes: ApplicationAuditChange[] = [];
+      if (app.leaveTypeId !== dto.leaveTypeId) {
+        changes.push({
+          field: "Leave Type",
+          before: oldType ? `${oldType.code} — ${oldType.name}` : `#${app.leaveTypeId}`,
+          after: `${newType.code} — ${newType.name}`,
+        });
+      }
+      const oldDatesSummary = formatLeaveDays(oldDetails);
+      const newDatesSummary = formatLeaveDays(sortedNext);
+      if (oldDatesSummary !== newDatesSummary) {
+        changes.push({ field: "Leave Dates", before: oldDatesSummary, after: newDatesSummary });
+      }
+      if (Number(app.totalDays) !== nextTotalDaysNum) {
+        changes.push({
+          field: "Total Days",
+          before: `${Number(app.totalDays).toFixed(2)} day(s)`,
+          after: `${nextTotalDaysNum.toFixed(2)} day(s)`,
+        });
+      }
+      if (app.reason.trim() !== nextReason) {
+        changes.push({ field: "Reason", before: app.reason, after: nextReason });
+      }
+
+      await this.approvalEngine.recordEditAudit(tx, {
+        applicationType: "leave",
+        applicationId: app.id,
+        employeeId: app.employeeId,
+        editedByUserId: actor.userId,
+        editedByName: user.name,
+        reason: dto.editReason,
+        changes,
+      });
+
+      const creditsChanged =
+        app.leaveTypeId !== dto.leaveTypeId ||
+        Number(app.totalDays) !== nextTotalDaysNum ||
+        app.dateFrom.slice(0, 4) !== nextDateFrom.slice(0, 4);
+
+      if (creditsChanged && (app.status === "pending" || app.status === "approved")) {
+        await this.applyCreditTransition(tx, {
+          application: app,
+          transition: app.status === "approved" ? "restore_used" : "release_pending",
+          actedByEmployeeId: actor.employeeId,
+          remarks: `Admin edit adjustment on leave #${app.id}`,
+        });
+      }
+
+      await tx
+        .update(leaveApplications)
+        .set({
+          leaveTypeId: dto.leaveTypeId,
+          dateFrom: nextDateFrom,
+          dateTo: nextDateTo,
+          totalDays: nextTotalDaysStr,
+          reason: nextReason,
+          updatedAt: new Date(),
+        })
+        .where(eq(leaveApplications.id, app.id));
+
+      await tx
+        .delete(leaveApplicationDetails)
+        .where(eq(leaveApplicationDetails.leaveApplicationId, app.id));
+
+      await tx.insert(leaveApplicationDetails).values(
+        sortedNext.map((d) => ({
+          leaveApplicationId: app.id,
+          date: d.date,
+          durationType: d.durationType,
+          dayValue: formatCreditDecimal(durationTypeToDayValue(d.durationType)),
+        })),
+      );
+
+      if (
+        creditsChanged &&
+        newType.requiresCredits &&
+        (app.status === "pending" || app.status === "approved")
+      ) {
+        const targetYear = Number(nextDateFrom.slice(0, 4));
+        const [credit] = await tx
+          .select()
+          .from(employeeLeaveCredits)
+          .where(
+            and(
+              eq(employeeLeaveCredits.employeeId, app.employeeId),
+              eq(employeeLeaveCredits.leaveTypeId, dto.leaveTypeId),
+              eq(employeeLeaveCredits.year, targetYear),
+            ),
+          )
+          .for("update");
+
+        if (credit) {
+          const allocated = Number(credit.allocatedCredits);
+          const nextUsed =
+            app.status === "approved"
+              ? roundCreditValue(Number(credit.usedCredits) + nextTotalDaysNum)
+              : Number(credit.usedCredits);
+          const nextPending =
+            app.status === "pending"
+              ? roundCreditValue(Number(credit.pendingCredits) + nextTotalDaysNum)
+              : Number(credit.pendingCredits);
+          const avail = roundCreditValue(allocated - nextUsed - nextPending);
+
+          await tx
+            .update(employeeLeaveCredits)
+            .set({
+              usedCredits: formatCreditDecimal(nextUsed),
+              pendingCredits: formatCreditDecimal(nextPending),
+              updatedAt: new Date(),
+            })
+            .where(eq(employeeLeaveCredits.id, credit.id));
+
+          await tx.insert(employeeLeaveCreditLogs).values({
+            employeeLeaveCreditId: credit.id,
+            changeType: app.status === "approved" ? "deduct" : "reserve",
+            amount: formatCreditDecimal(-nextTotalDaysNum),
+            balanceAfter: formatCreditDecimal(avail),
+            leaveApplicationId: app.id,
+            remarks: `Admin edit re-applied on leave #${app.id}`,
+            actedBy: actor.employeeId,
+          });
+        }
+      }
+    });
+
+    return this.getApplicationById(id, user);
+  }
+
   private async applyCreditTransition(
     tx: ApprovalTx,
     params: {
@@ -2059,7 +2247,7 @@ export class LeaveService {
       new Set(apps.map((a) => a.filedByUserId).filter((id): id is string => id !== null)),
     );
 
-    const [detailRows, empRows, typeRows, filerRows, approvalsMap] = await Promise.all([
+    const [detailRows, empRows, typeRows, filerRows, approvalsMap, auditMap] = await Promise.all([
       this.db
         .select()
         .from(leaveApplicationDetails)
@@ -2095,6 +2283,7 @@ export class LeaveService {
             .where(inArray(users.id, filerIds))
         : Promise.resolve([]),
       this.approvalEngine.loadApprovalStepsMap(this.db, "leave", appIds),
+      this.approvalEngine.loadAuditTrailsMap(this.db, "leave", appIds),
     ]);
 
     const empMap = new Map(empRows.map((e) => [e.employeeId, e]));
@@ -2118,6 +2307,8 @@ export class LeaveService {
       const lt = typeMap.get(app.leaveTypeId);
       const details = detailsMap.get(app.id) ?? [];
       const approvals = approvalsMap.get(app.id) ?? [];
+      const auditTrail = auditMap.get(app.id) ?? [];
+      const latestAudit = auditTrail[0] ?? null;
 
       const actionability = computeStepActionability({
         parentStatus: app.status as ApprovalStatus,
@@ -2153,6 +2344,10 @@ export class LeaveService {
         details,
         approvals,
         ...actionability,
+        canEdit: actor.isAdmin && actor.canUpdate,
+        lastEditedByName: latestAudit?.editedByName ?? null,
+        lastEditedAt: latestAudit?.createdAt ?? null,
+        auditTrail,
         createdAt: app.createdAt.toISOString(),
         updatedAt: app.updatedAt.toISOString(),
       };

@@ -116,6 +116,26 @@ describe("OvertimePage", () => {
           canApprove: true,
           canDisapprove: true,
           canCancel: false,
+          canEdit: true,
+          lastEditedByName: "Christian Reyes",
+          lastEditedAt: "2026-11-28T02:00:00.000Z",
+          auditTrail: [
+            {
+              id: 1,
+              action: "admin_edit",
+              editedByUserId: "00000000-0000-0000-0000-000000000001",
+              editedByName: "Christian Reyes",
+              reason: "Adjusted slot end time per deployment log",
+              changes: [
+                {
+                  field: "Overtime Slots",
+                  before: "2026-11-28 18:00–19:30",
+                  after: "2026-11-28 18:00–20:00",
+                },
+              ],
+              createdAt: "2026-11-28T02:00:00.000Z",
+            },
+          ],
           createdAt: "2026-11-28T01:00:00.000Z",
           updatedAt: "2026-11-28T01:00:00.000Z",
         },

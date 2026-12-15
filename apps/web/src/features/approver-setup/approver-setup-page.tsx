@@ -316,7 +316,7 @@ export function ApproverSetupPage({
     <div className="flex flex-col gap-5 px-6 py-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Approver Setup</h1>
+          <h1 className="text-2xl tracking-tight text-foreground">Approver Setup</h1>
           <p className="mt-1 text-xs text-muted-foreground">
             Configure ordered multi-level approval chains per employee across Overtime, Official
             Business, Correction, and Leave applications.

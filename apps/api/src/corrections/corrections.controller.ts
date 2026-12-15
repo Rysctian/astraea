@@ -4,6 +4,7 @@ import {
   Get,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -12,6 +13,8 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
+  type AdminEditCorrectionDto,
+  adminEditCorrectionSchema,
   type CorrectionApplicationRecord,
   type CorrectionFilingContext,
   type CorrectionIdParam,
@@ -98,6 +101,21 @@ export class CorrectionsController {
       throw new UnauthorizedException("Authenticated user missing from request");
     }
     return this.correctionsService.createApplication(body, request.authUser);
+  }
+
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Edit an attendance correction as an administrator (logged to audit trail)",
+  })
+  adminEditApplication(
+    @Param({ schema: correctionIdParamSchema }) params: CorrectionIdParam,
+    @Body({ schema: adminEditCorrectionSchema }) body: AdminEditCorrectionDto,
+    @Req() request: AuthenticatedFastifyRequest,
+  ): Promise<CorrectionApplicationRecord> {
+    if (!request.authUser) {
+      throw new UnauthorizedException("Authenticated user missing from request");
+    }
+    return this.correctionsService.adminEditApplication(params.id, body, request.authUser);
   }
 
   @Post(":id/approve")

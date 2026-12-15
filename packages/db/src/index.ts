@@ -1,5 +1,10 @@
 export { createDb, type Database } from "./client.js";
-export { applicationApprovals, approverSetups } from "./schema/approvals.js";
+export {
+  type ApplicationAuditChangeRow,
+  applicationApprovals,
+  applicationAuditLogs,
+  approverSetups,
+} from "./schema/approvals.js";
 export { employeeAttendance, employeeAttendanceLogs, employeeLogs } from "./schema/attendance.js";
 export { attendancePolicies } from "./schema/attendance-policies.js";
 export { correctionApplicationDetails, correctionApplications } from "./schema/corrections.js";

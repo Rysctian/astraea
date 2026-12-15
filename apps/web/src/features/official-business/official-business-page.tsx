@@ -20,14 +20,15 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { EditedBadge } from "@/components/ui/application-audit-trail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/calendar";
 import {
   ColumnVisibilityPopover,
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Dialog,
   DialogContent,
@@ -426,6 +427,10 @@ export function OfficialBusinessPage() {
               <Badge variant={meta.variant} dotColor={meta.dotColor}>
                 {meta.label}
               </Badge>
+              <EditedBadge
+                editedByName={row.original.lastEditedByName}
+                editedAt={row.original.lastEditedAt}
+              />
               {row.original.autoApproved ? (
                 <Badge variant="purple" className="text-[10px]">
                   Auto
@@ -540,9 +545,7 @@ export function OfficialBusinessPage() {
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              Official Business &amp; WFH
-            </h1>
+            <h1 className="text-2xl tracking-tight text-foreground">Official Business &amp; WFH</h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Submit off-site business assignments and remote work arrangements with overlap
               protection and multi-level approvals.
@@ -692,41 +695,20 @@ export function OfficialBusinessPage() {
                     })}
                   </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label htmlFor="ob-flt-from" className="text-[11px] text-muted-foreground">
-                      Submitted From
-                    </label>
-                    <DatePicker
-                      id="ob-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start"
-                      value={submittedFrom}
-                      onChange={(val) => {
-                        setSubmittedFrom(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="ob-flt-to" className="text-[11px] text-muted-foreground">
-                      Submitted To
-                    </label>
-                    <DatePicker
-                      id="ob-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End"
-                      value={submittedTo}
-                      onChange={(val) => {
-                        setSubmittedTo(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
               </div>
             </Popover>
+
+            <DateRangePicker
+              id="ob-submitted-range"
+              placeholder="Submitted date"
+              from={submittedFrom}
+              to={submittedTo}
+              onChange={({ from, to }) => {
+                setSubmittedFrom(from);
+                setSubmittedTo(to);
+                setPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={columnsOpen}

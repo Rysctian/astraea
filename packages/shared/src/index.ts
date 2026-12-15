@@ -3,12 +3,15 @@ export {
   APPLICATION_TYPES,
   APPROVAL_STATUSES,
   type ApplicationApprovalStepRecord,
+  type ApplicationAuditChange,
+  type ApplicationAuditLogRecord,
   type ApplicationType,
   type ApprovalStatus,
   type ApproverStepInput,
   type ApproverStepRecord,
   type ApproverWorkflowGroupRecord,
   type ApproverWorkflowKeyParam,
+  adminEditReasonSchema,
   applicationTypeSchema,
   approverStepInputSchema,
   approverWorkflowKeyParamSchema,
@@ -61,6 +64,8 @@ export {
   registerSchema,
 } from "./schemas/auth.js";
 export {
+  type AdminEditCorrectionDto,
+  adminEditCorrectionSchema,
   type CorrectionApplicationDetailRecord,
   type CorrectionApplicationRecord,
   type CorrectionDetailInput,
@@ -134,6 +139,8 @@ export {
   updateHolidaySchema,
 } from "./schemas/holidays.js";
 export {
+  type AdminEditLeaveDto,
+  adminEditLeaveSchema,
   type BulkAllocateCreditsResult,
   type BulkAllocateLeaveCreditsDto,
   bulkAllocateLeaveCreditsSchema,
@@ -184,6 +191,8 @@ export {
   upsertLeaveCreditSchema,
 } from "./schemas/leave.js";
 export {
+  type AdminEditOfficialBusinessDto,
+  adminEditOfficialBusinessSchema,
   type CreateOfficialBusinessApplicationDto,
   type CreateOfficialBusinessBatchResult,
   createOfficialBusinessApplicationSchema,
@@ -240,6 +249,8 @@ export {
   updateSectionSchema,
 } from "./schemas/organization.js";
 export {
+  type AdminEditOvertimeDto,
+  adminEditOvertimeSchema,
   type CreateOvertimeApplicationDto,
   type CreateOvertimeBatchResult,
   createOvertimeApplicationSchema,

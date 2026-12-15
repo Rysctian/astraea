@@ -1,27 +1,17 @@
 import type { ApprovalStatus, OvertimeApplicationRecord } from "@starter/shared";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnVisibilityState, SortingState } from "@tanstack/react-table";
-import {
-  Ban,
-  Check,
-  CheckCircle2,
-  Clock,
-  Eye,
-  Filter,
-  Loader2,
-  Plus,
-  Search,
-  XCircle,
-} from "lucide-react";
+import { Ban, Check, CheckCircle2, Clock, Eye, Loader2, Plus, Search, XCircle } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { EditedBadge } from "@/components/ui/application-audit-trail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/calendar";
 import {
   ColumnVisibilityPopover,
   type ServerColumnDef,
   ServerDataTable,
 } from "@/components/ui/data-table";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +22,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { GradientAvatar, KpiStrip } from "@/components/ui/kpi-strip";
-import { Popover, PopoverLabel } from "@/components/ui/popover";
 import { toast } from "@/components/ui/sonner";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
@@ -84,7 +73,6 @@ export function OvertimePage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: "submittedAt", desc: true }]);
   const [columnVisibility, setColumnVisibility] =
     useState<ColumnVisibilityState>(DEFAULT_VISIBILITY);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -401,6 +389,10 @@ export function OvertimePage() {
               <Badge variant={meta.variant} dotColor={meta.dotColor}>
                 {meta.label}
               </Badge>
+              <EditedBadge
+                editedByName={row.original.lastEditedByName}
+                editedAt={row.original.lastEditedAt}
+              />
               {row.original.autoApproved ? (
                 <Badge variant="purple" className="text-[10px]">
                   Auto
@@ -503,7 +495,6 @@ export function OvertimePage() {
     ],
   );
 
-  const dateFilterCount = (submittedFrom ? 1 : 0) + (submittedTo ? 1 : 0);
   const currentUser = authQuery.data?.user ?? null;
   const currentEmployee = currentUser?.employeeId
     ? { employeeId: currentUser.employeeId, name: currentUser.name }
@@ -521,9 +512,7 @@ export function OvertimePage() {
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              Overtime Applications
-            </h1>
+            <h1 className="text-2xl tracking-tight text-foreground">Overtime Applications</h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               File overtime requests outside scheduled shifts, review net hours after break
               deductions, and process multi-level approvals.
@@ -630,80 +619,17 @@ export function OvertimePage() {
               />
             </div>
 
-            <Popover
-              open={filterOpen}
-              onOpenChange={setFilterOpen}
-              className="w-72 p-3"
-              trigger={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 gap-1.5 text-xs"
-                  onClick={() => setFilterOpen((o) => !o)}
-                >
-                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Submitted Date</span>
-                  {dateFilterCount > 0 ? (
-                    <Badge variant="blue" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                      {dateFilterCount}
-                    </Badge>
-                  ) : null}
-                </Button>
-              }
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <PopoverLabel className="p-0">Submitted Range</PopoverLabel>
-                  {dateFilterCount > 0 ? (
-                    <button
-                      type="button"
-                      className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
-                      onClick={() => {
-                        setSubmittedFrom("");
-                        setSubmittedTo("");
-                        setPage(1);
-                      }}
-                    >
-                      Clear
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label htmlFor="ot-flt-from" className="text-[11px] text-muted-foreground">
-                      From
-                    </label>
-                    <DatePicker
-                      id="ot-flt-from"
-                      className="h-8 text-xs"
-                      placeholder="Start"
-                      value={submittedFrom}
-                      onChange={(val) => {
-                        setSubmittedFrom(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="ot-flt-to" className="text-[11px] text-muted-foreground">
-                      To
-                    </label>
-                    <DatePicker
-                      id="ot-flt-to"
-                      className="h-8 text-xs"
-                      placeholder="End"
-                      value={submittedTo}
-                      onChange={(val) => {
-                        setSubmittedTo(val);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </Popover>
+            <DateRangePicker
+              id="ot-submitted-range"
+              placeholder="Submitted date"
+              from={submittedFrom}
+              to={submittedTo}
+              onChange={({ from, to }) => {
+                setSubmittedFrom(from);
+                setSubmittedTo(to);
+                setPage(1);
+              }}
+            />
 
             <ColumnVisibilityPopover
               open={columnsOpen}

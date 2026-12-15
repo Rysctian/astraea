@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { ApplicationApprovalStepRecord, ApprovalStatus } from "./approvals.js";
+import {
+  type ApplicationApprovalStepRecord,
+  type ApplicationAuditLogRecord,
+  type ApprovalStatus,
+  adminEditReasonSchema,
+} from "./approvals.js";
 import { paginationQuerySchema } from "./pagination.js";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -122,6 +127,49 @@ export const createOvertimeApplicationSchema = z
 
 export type CreateOvertimeApplicationDto = z.infer<typeof createOvertimeApplicationSchema>;
 
+export const adminEditOvertimeSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .min(1, "Reason is required")
+      .max(5000, "Reason cannot exceed 5,000 characters"),
+    details: z
+      .array(overtimeDetailInputSchema)
+      .min(1, "Add at least one overtime slot")
+      .max(100, "Maximum of 100 overtime slots per submission"),
+    editReason: adminEditReasonSchema,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const byDate = new Map<string, Array<{ index: number; startSec: number; endSec: number }>>();
+    data.details.forEach((slot, index) => {
+      const arr = byDate.get(slot.date) ?? [];
+      arr.push({
+        index,
+        startSec: parseTimeToSeconds(slot.startTime),
+        endSec: parseTimeToSeconds(slot.endTime),
+      });
+      byDate.set(slot.date, arr);
+    });
+    for (const [date, slots] of byDate.entries()) {
+      const sorted = [...slots].sort((a, b) => a.startSec - b.startSec);
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const curr = sorted[i];
+        if (prev && curr && curr.startSec < prev.endSec) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["details", curr.index, "startTime"],
+            message: `Overtime slot overlaps another slot on ${date}`,
+          });
+        }
+      }
+    }
+  });
+
+export type AdminEditOvertimeDto = z.infer<typeof adminEditOvertimeSchema>;
+
 export const listOvertimeApplicationsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
   status: z.enum(["all", "pending", "approved", "disapproved", "cancelled"]).default("all"),
@@ -171,6 +219,10 @@ export interface OvertimeApplicationRecord {
   canApprove: boolean;
   canDisapprove: boolean;
   canCancel: boolean;
+  canEdit: boolean;
+  lastEditedByName: string | null;
+  lastEditedAt: string | null;
+  auditTrail: ApplicationAuditLogRecord[];
   createdAt: string;
   updatedAt: string;
 }

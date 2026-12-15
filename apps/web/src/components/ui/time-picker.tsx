@@ -48,9 +48,9 @@ export function TimePicker({
             type="button"
             disabled={disabled}
             className={cn(
-              "flex h-8 w-full cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-left text-xs shadow-2xs transition-[color,box-shadow] hover:bg-accent/40 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50",
-              allowClear && value && !disabled && "pr-7",
-              !value && "text-muted-foreground",
+              "flex h-9.5 w-full cursor-pointer items-center gap-2 rounded-xl border border-border/95 bg-background px-3 py-1.5 text-left text-[12.5px] font-normal text-foreground transition-[color,box-shadow,border-color] hover:border-foreground/25 focus-visible:border-foreground/45 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-foreground/8 disabled:cursor-not-allowed disabled:opacity-50",
+              allowClear && value && !disabled && "pr-8",
+              !value && "text-muted-foreground/80",
             )}
           >
             <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
