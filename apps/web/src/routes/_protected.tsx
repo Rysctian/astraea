@@ -1,3 +1,4 @@
+import { isEmployeePortalAccess } from "@starter/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -7,11 +8,53 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { AppShell, type AppShellMeter, type AppShellNavCounts } from "@/components/app-shell";
+import {
+  type EmployeePortalCounts,
+  type EmployeePortalProfileSummary,
+  EmployeePortalShell,
+} from "@/components/employee-portal-shell";
 import { toast } from "@/components/ui/sonner";
+import { EmployeePortalHomePage } from "@/features/employee-portal/employee-portal-home";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 
-function resolvePageTitle(pathname: string): string {
+function resolvePageTitle(pathname: string, isPortal = false): string {
+  if (pathname === "/portal" || (pathname === "/" && isPortal)) {
+    return "My Portal";
+  }
+  if (pathname === "/portal/profile") {
+    return "My 201 Profile";
+  }
+  if (pathname === "/portal/attendance") {
+    return "My Attendance & DTR";
+  }
+  if (pathname === "/portal/calendar") {
+    return "Holiday Calendar";
+  }
+  if (pathname === "/portal/applications/leave") {
+    return "My Applications / Leave";
+  }
+  if (pathname === "/portal/applications/overtime") {
+    return "My Applications / Overtime";
+  }
+  if (pathname === "/portal/applications/official-business") {
+    return "My Applications / Official Business & WFH";
+  }
+  if (pathname === "/portal/applications/corrections") {
+    return "My Applications / Time Corrections";
+  }
+  if (pathname === "/portal/manage-requests/overtime") {
+    return "Manage Request / Overtime";
+  }
+  if (pathname === "/portal/manage-requests/official-business") {
+    return "Manage Request / Official Business & WFH";
+  }
+  if (pathname === "/portal/manage-requests/corrections") {
+    return "Manage Request / Attendance Corrections";
+  }
+  if (pathname === "/portal/manage-requests/leave") {
+    return "Manage Request / Leave Applications";
+  }
   if (pathname.startsWith("/employees/")) {
     return `Employee 201 / ${pathname.replace("/employees/", "")}`;
   }
@@ -73,6 +116,14 @@ export const Route = createFileRoute("/_protected")({
       if (!session?.user) {
         throw redirect({ to: "/login" });
       }
+      try {
+        await queryClient.ensureQueryData({
+          queryKey: ["rbac", "me"],
+          queryFn: api.getMyAccess,
+        });
+      } catch {
+        // Non-fatal: layout falls back gracefully if RBAC lookup fails
+      }
       return { user: session.user };
     } catch (err) {
       if (err && typeof err === "object" && "to" in err) {
@@ -90,9 +141,18 @@ function ProtectedLayout() {
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
+  const accessQuery = useQuery({
+    queryKey: ["rbac", "me"],
+    queryFn: api.getMyAccess,
+    staleTime: 60_000,
+  });
+
+  const isPortalUser = isEmployeePortalAccess(accessQuery.data);
+
   const sidebarCountsQuery = useQuery({
     queryKey: ["sidebar", "counts"],
     staleTime: 60_000,
+    enabled: !isPortalUser && !accessQuery.isPending,
     queryFn: async () => {
       const [employees, users, ot, ob, corr, leave] = await Promise.allSettled([
         api.listEmployees({ page: 1, pageSize: 1 }),
@@ -146,10 +206,122 @@ function ProtectedLayout() {
         }
     : undefined;
 
+  const portalSummaryQuery = useQuery({
+    queryKey: ["portal", "counts", user.employeeId ?? "self"],
+    staleTime: 30_000,
+    enabled: isPortalUser,
+    queryFn: async () => {
+      const year = new Date().getFullYear();
+      const [
+        employee,
+        credits,
+        approvalsOt,
+        approvalsOb,
+        approvalsCorr,
+        approvalsLeave,
+        mineOt,
+        mineOb,
+        mineCorr,
+        mineLeave,
+      ] = await Promise.all([
+        user.employeeId
+          ? api.getEmployee(user.employeeId).catch(() => null)
+          : Promise.resolve(null),
+        api.getMyLeaveCredits(year).catch(() => []),
+        api
+          .listOvertimeApplications({
+            scope: "approvals",
+            status: "pending",
+            page: 1,
+            pageSize: 20,
+          })
+          .catch(() => null),
+        api
+          .listOfficialBusinessApplications({
+            scope: "approvals",
+            statuses: "pending",
+            page: 1,
+            pageSize: 20,
+          })
+          .catch(() => null),
+        api
+          .listCorrectionApplications({
+            scope: "approvals",
+            statuses: "pending",
+            page: 1,
+            pageSize: 20,
+          })
+          .catch(() => null),
+        api
+          .listLeaveApplications({ scope: "approvals", status: "pending", page: 1, pageSize: 20 })
+          .catch(() => null),
+        api
+          .listOvertimeApplications({ scope: "mine", status: "pending", page: 1, pageSize: 1 })
+          .catch(() => null),
+        api
+          .listOfficialBusinessApplications({
+            scope: "mine",
+            statuses: "pending",
+            page: 1,
+            pageSize: 1,
+          })
+          .catch(() => null),
+        api
+          .listCorrectionApplications({
+            scope: "mine",
+            statuses: "pending",
+            page: 1,
+            pageSize: 1,
+          })
+          .catch(() => null),
+        api
+          .listLeaveApplications({ scope: "mine", status: "pending", page: 1, pageSize: 1 })
+          .catch(() => null),
+      ]);
+
+      const manageOvertime =
+        approvalsOt?.data.filter((r) => r.canApprove || r.canDisapprove).length ?? 0;
+      const manageOb = approvalsOb?.data.filter((r) => r.canApprove || r.canDisapprove).length ?? 0;
+      const manageCorrections =
+        approvalsCorr?.data.filter((r) => r.canApprove || r.canDisapprove).length ?? 0;
+      const manageLeave =
+        approvalsLeave?.data.filter((r) => r.canApprove || r.canDisapprove).length ?? 0;
+
+      const leaveAvailableDays = credits.reduce((sum, c) => sum + c.availableCredits, 0);
+      const leaveAllocatedDays = credits.reduce((sum, c) => sum + c.allocatedCredits, 0);
+
+      const counts: EmployeePortalCounts = {
+        myPendingOvertime: mineOt?.meta.total ?? 0,
+        myPendingOb: mineOb?.meta.total ?? 0,
+        myPendingCorrections: mineCorr?.meta.total ?? 0,
+        myPendingLeave: mineLeave?.meta.total ?? 0,
+        manageOvertime,
+        manageOb,
+        manageCorrections,
+        manageLeave,
+        manageTotal: manageOvertime + manageOb + manageCorrections + manageLeave,
+        leaveAvailableDays,
+        leaveAllocatedDays,
+      };
+
+      const profileSummary: EmployeePortalProfileSummary | null = employee?.employee
+        ? {
+            employeeId: employee.employee.employeeId,
+            position: employee.employee.position,
+            department: employee.employee.department,
+          }
+        : null;
+
+      return { counts, profileSummary };
+    },
+  });
+
   const logoutMutation = useMutation({
     mutationFn: api.logout,
     onSuccess: async () => {
       qc.removeQueries({ queryKey: ["auth", "me"] });
+      qc.removeQueries({ queryKey: ["rbac", "me"] });
+      qc.removeQueries({ queryKey: ["portal"] });
       toast.success("Signed out");
       await navigate({ to: "/login", replace: true });
     },
@@ -158,13 +330,30 @@ function ProtectedLayout() {
     },
   });
 
+  if (isPortalUser) {
+    const canRenderPortalPath = pathname === "/" || pathname.startsWith("/portal");
+    return (
+      <EmployeePortalShell
+        user={user}
+        profileSummary={portalSummaryQuery.data?.profileSummary ?? null}
+        counts={portalSummaryQuery.data?.counts}
+        onSignOut={() => logoutMutation.mutate()}
+        isSigningOut={logoutMutation.isPending}
+        currentPath={pathname}
+        pageTitle={resolvePageTitle(pathname, true)}
+      >
+        {canRenderPortalPath ? <Outlet /> : <EmployeePortalHomePage />}
+      </EmployeePortalShell>
+    );
+  }
+
   return (
     <AppShell
       user={user}
       onSignOut={() => logoutMutation.mutate()}
       isSigningOut={logoutMutation.isPending}
       currentPath={pathname}
-      pageTitle={resolvePageTitle(pathname)}
+      pageTitle={resolvePageTitle(pathname, false)}
       navCounts={navCounts}
       workspaceMeter={workspaceMeter}
     >

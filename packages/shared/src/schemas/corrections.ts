@@ -4,6 +4,7 @@ import {
   type ApplicationAuditLogRecord,
   type ApprovalStatus,
   adminEditReasonSchema,
+  applicationListScopeSchema,
 } from "./approvals.js";
 import { normalizeOvertimeTime, parseTimeToSeconds } from "./overtime.js";
 import { paginationQuerySchema } from "./pagination.js";
@@ -163,6 +164,7 @@ export type PreviewCorrectionLogsQuery = z.infer<typeof previewCorrectionLogsQue
 export const listCorrectionApplicationsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
   statuses: z.string().trim().max(80).optional(),
+  scope: applicationListScopeSchema,
   submittedFrom: z.string().regex(DATE_REGEX).optional(),
   submittedTo: z.string().regex(DATE_REGEX).optional(),
   sortBy: z.enum(["submittedAt", "employeeName", "status"]).default("submittedAt"),

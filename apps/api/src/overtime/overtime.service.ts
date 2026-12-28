@@ -87,9 +87,41 @@ export class OvertimeService {
       throw new ForbiddenException("You do not have permission to view overtime applications");
     }
 
-    // Visibility scoping for non-administrators (Rule 8)
     let allowedIds: number[] | null = null;
-    if (!actor.isAdmin) {
+    let onlyOwnEmployeeId: string | null = null;
+
+    if (query.scope === "mine") {
+      if (!actor.employeeId) {
+        return {
+          data: [],
+          meta: { total: 0, page: query.page, pageSize: query.pageSize, totalPages: 1 },
+        };
+      }
+      onlyOwnEmployeeId = actor.employeeId;
+    } else if (query.scope === "approvals") {
+      if (!actor.employeeId) {
+        return {
+          data: [],
+          meta: { total: 0, page: query.page, pageSize: query.pageSize, totalPages: 1 },
+        };
+      }
+      const approverApps = await this.db
+        .select({ applicationId: applicationApprovals.applicationId })
+        .from(applicationApprovals)
+        .where(
+          and(
+            eq(applicationApprovals.applicationType, "overtime"),
+            eq(applicationApprovals.approverId, actor.employeeId),
+          ),
+        );
+      allowedIds = Array.from(new Set(approverApps.map((a) => a.applicationId)));
+      if (allowedIds.length === 0) {
+        return {
+          data: [],
+          meta: { total: 0, page: query.page, pageSize: query.pageSize, totalPages: 1 },
+        };
+      }
+    } else if (!actor.isAdmin) {
       if (!actor.employeeId) {
         return {
           data: [],
@@ -123,6 +155,9 @@ export class OvertimeService {
     }
 
     const conditions = [];
+    if (onlyOwnEmployeeId !== null) {
+      conditions.push(eq(overtimeApplications.employeeId, onlyOwnEmployeeId));
+    }
     if (allowedIds !== null) {
       conditions.push(inArray(overtimeApplications.id, allowedIds));
     }

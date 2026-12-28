@@ -69,9 +69,11 @@ const DEFAULT_VISIBILITY: ColumnVisibilityState = {
   status: true,
 };
 
-export function CorrectionsPage() {
+export function CorrectionsPage({ portalMode }: { portalMode?: "self" | "approver" } = {}) {
   const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const listScope =
+    portalMode === "self" ? "mine" : portalMode === "approver" ? "approvals" : "all";
 
   const [search, setSearch] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<ApprovalStatus[]>([]);
@@ -104,9 +106,10 @@ export function CorrectionsPage() {
     Boolean(permissions.user_management?.canView) ||
     Boolean(permissions.approver_setup?.canView);
   const canCreate =
-    roleCode === "admin" ||
-    Boolean(permissions.correction_applications?.canCreate) ||
-    accessQuery.isPending;
+    portalMode !== "approver" &&
+    (roleCode === "admin" ||
+      Boolean(permissions.correction_applications?.canCreate) ||
+      accessQuery.isPending);
   const canOpenApproverSetup = roleCode === "admin" || Boolean(permissions.approver_setup?.canView);
 
   const openApplyDrawer = () => {
@@ -139,6 +142,7 @@ export function CorrectionsPage() {
   const listQuery = useQuery({
     queryKey: [
       "corrections",
+      listScope,
       {
         search: search.trim(),
         selectedStatuses,
@@ -152,6 +156,7 @@ export function CorrectionsPage() {
     ],
     queryFn: () =>
       api.listCorrectionApplications({
+        scope: listScope,
         search: search.trim() || undefined,
         statuses: selectedStatuses.length > 0 ? selectedStatuses.join(",") : undefined,
         submittedFrom: submittedFrom || undefined,
@@ -216,6 +221,8 @@ export function CorrectionsPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["corrections"] }),
       queryClient.invalidateQueries({ queryKey: ["attendance"] }),
+      queryClient.invalidateQueries({ queryKey: ["portal"] }),
+      queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
     ]);
   }, [queryClient]);
 
@@ -275,8 +282,8 @@ export function CorrectionsPage() {
     await invalidateCorrectionAndAttendanceCaches();
   };
 
-  const columns = useMemo<ServerColumnDef<CorrectionApplicationRecord>[]>(
-    () => [
+  const columns = useMemo<ServerColumnDef<CorrectionApplicationRecord>[]>(() => {
+    const allColumns: ServerColumnDef<CorrectionApplicationRecord>[] = [
       {
         id: "select",
         header: () => (
@@ -500,15 +507,19 @@ export function CorrectionsPage() {
           );
         },
       },
-    ],
-    [
-      actionableRows.length,
-      allActionableSelected,
-      selectedIds,
-      toggleAllActionable,
-      toggleRowSelection,
-    ],
-  );
+    ];
+    if (portalMode === "self") {
+      return allColumns.filter((col) => col.id !== "select" && col.id !== "employeeName");
+    }
+    return allColumns;
+  }, [
+    actionableRows.length,
+    allActionableSelected,
+    portalMode,
+    selectedIds,
+    toggleAllActionable,
+    toggleRowSelection,
+  ]);
 
   const activeFilterCount =
     selectedStatuses.length + (submittedFrom ? 1 : 0) + (submittedTo ? 1 : 0);
@@ -518,10 +529,19 @@ export function CorrectionsPage() {
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl tracking-tight text-foreground">Attendance Corrections</h1>
+            <h1 className="text-2xl tracking-tight text-foreground">
+              {portalMode === "self"
+                ? "My Time Corrections"
+                : portalMode === "approver"
+                  ? "Manage Request · Attendance Corrections"
+                  : "Attendance Corrections"}
+            </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Preview recorded daily logs, file AM/PM punch corrections with before-and-after
-              snapshots, and sync approved updates directly into DTR logs.
+              {portalMode === "self"
+                ? "Preview your daily logs, request punch corrections, and track approval status."
+                : portalMode === "approver"
+                  ? "Review and approve or disapprove attendance correction requests routed to you."
+                  : "Preview recorded daily logs, file AM/PM punch corrections with before-and-after snapshots, and sync approved updates directly into DTR logs."}
             </p>
           </div>
 

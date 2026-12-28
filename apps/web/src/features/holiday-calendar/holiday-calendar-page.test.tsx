@@ -56,6 +56,52 @@ const mockCreateHoliday = vi.fn().mockImplementation(async (dto) => ({
   updatedAt: "2026-12-01T00:00:00.000Z",
 }));
 
+const mockListHolidayTemplates = vi.fn().mockResolvedValue([
+  {
+    id: 1,
+    name: "Typhoon / Inclement Weather Suspension",
+    holidayType: "work_suspension",
+    isPaid: true,
+    payMultiplier: "1.00",
+    allDay: true,
+    startTime: null,
+    endTime: null,
+    isRecurring: false,
+    locationLabel: "NCR / Affected Offices",
+    remarks: "Paid work suspension due to severe weather",
+    isActive: true,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  },
+]);
+
+const mockListHolidayTypes = vi.fn().mockResolvedValue([
+  {
+    id: 1,
+    code: "regular_holiday",
+    name: "Regular Holiday",
+    color: "rose",
+    defaultIsPaid: true,
+    defaultPayMultiplier: "2.00",
+    isSystem: true,
+    isActive: true,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  },
+  {
+    id: 2,
+    code: "work_suspension",
+    name: "Work Suspension",
+    color: "teal",
+    defaultIsPaid: true,
+    defaultPayMultiplier: "1.00",
+    isSystem: true,
+    isActive: true,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  },
+]);
+
 vi.mock("@/lib/api", () => ({
   api: {
     getMyAccess: vi.fn().mockResolvedValue({
@@ -75,6 +121,14 @@ vi.mock("@/lib/api", () => ({
     updateHoliday: vi.fn(),
     deleteHoliday: vi.fn(),
     loadPhilippineHolidayPresets: vi.fn(),
+    listHolidayTemplates: (...args: unknown[]) => mockListHolidayTemplates(...args),
+    createHolidayTemplate: vi.fn(),
+    updateHolidayTemplate: vi.fn(),
+    deleteHolidayTemplate: vi.fn(),
+    listHolidayTypes: (...args: unknown[]) => mockListHolidayTypes(...args),
+    createHolidayType: vi.fn(),
+    updateHolidayType: vi.fn(),
+    deleteHolidayType: vi.fn(),
   },
 }));
 
@@ -122,5 +176,45 @@ describe("HolidayCalendarPage", () => {
         }),
       );
     });
+  });
+
+  it("lets users pick a saved Holiday Setup preset in the inspector and manage presets in Holiday Setup", async () => {
+    renderCalendar();
+
+    expect(await screen.findByText("Christmas Day")).toBeInTheDocument();
+
+    // Open New holiday inspector and pick a saved template
+    fireEvent.click(screen.getByRole("button", { name: /new holiday/i }));
+    const pickerTrigger = await screen.findByRole("button", {
+      name: /choose from saved holidays/i,
+    });
+    fireEvent.click(pickerTrigger);
+
+    const presetOption = await screen.findByText("Typhoon / Inclement Weather Suspension");
+    fireEvent.click(presetOption);
+
+    // Title input should be auto-filled from the saved setup
+    expect(screen.getByLabelText("Title")).toHaveValue("Typhoon / Inclement Weather Suspension");
+
+    fireEvent.click(screen.getByRole("button", { name: /save holiday/i }));
+    await waitFor(() => {
+      expect(mockCreateHoliday).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Typhoon / Inclement Weather Suspension",
+          holidayType: "work_suspension",
+          isPaid: true,
+        }),
+      );
+    });
+
+    // Switch to Holiday Setup tab
+    fireEvent.click(screen.getByRole("button", { name: /holiday setup/i }));
+    expect(await screen.findByText("Holiday Setup Catalog")).toBeInTheDocument();
+    expect(screen.getByText("Typhoon / Inclement Weather Suspension")).toBeInTheDocument();
+
+    // Switch to Holiday Types sub-tab and verify built-in types & Add holiday type CTA
+    fireEvent.click(screen.getByRole("tab", { name: /holiday types/i }));
+    expect(await screen.findByText("regular_holiday")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add holiday type/i })).toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ import {
   employeeSchedules,
   employees,
   holidays,
+  holidayTemplates,
   leaveApplicationDetails,
   leaveApplications,
   leavePolicies,
@@ -270,12 +271,7 @@ async function main() {
       "correction_applications",
       "leave_applications",
     ]);
-    const leadMenus = new Set([
-      ...employeeSelfMenus,
-      "employee_201",
-      "schedule_management",
-      "approver_setup",
-    ]);
+    const leadMenus = new Set([...employeeSelfMenus, "employee_201", "schedule_management"]);
     const payrollMenus = new Set([
       ...employeeSelfMenus,
       "employee_201",
@@ -312,17 +308,32 @@ async function main() {
           .onConflictDoNothing();
       }
       if (leadRole && leadMenus.has(menu.code)) {
+        const canCreate = employeeSelfMenus.has(menu.code) || menu.code === "schedule_management";
+        const canUpdate =
+          menu.code === "schedule_management" ||
+          menu.code === "overtime_applications" ||
+          menu.code === "official_business_applications" ||
+          menu.code === "correction_applications" ||
+          menu.code === "leave_applications";
         await db
           .insert(roleMenuAccess)
           .values({
             roleId: leadRole.id,
             menuId: menu.id,
             canView: true,
-            canCreate: employeeSelfMenus.has(menu.code) || menu.code === "schedule_management",
-            canUpdate: employeeSelfMenus.has(menu.code) || menu.code === "schedule_management",
+            canCreate,
+            canUpdate,
             canDelete: false,
           })
-          .onConflictDoNothing();
+          .onConflictDoUpdate({
+            target: [roleMenuAccess.roleId, roleMenuAccess.menuId],
+            set: {
+              canView: true,
+              canCreate,
+              canUpdate,
+              canDelete: false,
+            },
+          });
       }
       if (payrollRole && payrollMenus.has(menu.code)) {
         await db
@@ -338,17 +349,47 @@ async function main() {
           .onConflictDoNothing();
       }
       if (empRole && employeeSelfMenus.has(menu.code)) {
+        const isAppMenu =
+          menu.code === "overtime_applications" ||
+          menu.code === "official_business_applications" ||
+          menu.code === "correction_applications" ||
+          menu.code === "leave_applications";
         await db
           .insert(roleMenuAccess)
           .values({
             roleId: empRole.id,
             menuId: menu.id,
             canView: true,
-            canCreate: true,
-            canUpdate: false,
+            canCreate: isAppMenu,
+            canUpdate: isAppMenu,
             canDelete: false,
           })
-          .onConflictDoNothing();
+          .onConflictDoUpdate({
+            target: [roleMenuAccess.roleId, roleMenuAccess.menuId],
+            set: {
+              canView: true,
+              canCreate: isAppMenu,
+              canUpdate: isAppMenu,
+              canDelete: false,
+            },
+          });
+      }
+    }
+
+    if (leadRole) {
+      const removedLeadMenus = allMenus.filter(
+        (m) => m.code === "approver_setup" || m.code === "user_management",
+      );
+      if (removedLeadMenus.length > 0) {
+        await db.delete(roleMenuAccess).where(
+          and(
+            eq(roleMenuAccess.roleId, leadRole.id),
+            inArray(
+              roleMenuAccess.menuId,
+              removedLeadMenus.map((m) => m.id),
+            ),
+          ),
+        );
       }
     }
 
@@ -3533,6 +3574,173 @@ async function main() {
           ...h,
           isActive: true,
           createdByUserId: anyAdminUserId,
+        })),
+      );
+    }
+
+    // Reusable Holiday Setup Catalog templates (idempotent by lowercase name)
+    const existingTemplateRows = await db
+      .select({ name: holidayTemplates.name })
+      .from(holidayTemplates);
+    const existingTemplateKeys = new Set(
+      existingTemplateRows.map((t) => t.name.trim().toLowerCase()),
+    );
+
+    const sampleHolidayTemplates = [
+      {
+        name: "New Year's Day",
+        holidayType: "regular_holiday",
+        isPaid: true,
+        payMultiplier: "2.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "Nationwide",
+        remarks: "Nationwide regular holiday (200% daily rate if worked)",
+      },
+      {
+        name: "Labor Day",
+        holidayType: "regular_holiday",
+        isPaid: true,
+        payMultiplier: "2.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "Nationwide",
+        remarks: "Nationwide regular holiday",
+      },
+      {
+        name: "Independence Day",
+        holidayType: "regular_holiday",
+        isPaid: true,
+        payMultiplier: "2.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "Nationwide",
+        remarks: "Philippine Independence Day — regular holiday",
+      },
+      {
+        name: "Christmas Day",
+        holidayType: "regular_holiday",
+        isPaid: true,
+        payMultiplier: "2.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "Nationwide",
+        remarks: "Nationwide regular holiday",
+      },
+      {
+        name: "Rizal Day",
+        holidayType: "regular_holiday",
+        isPaid: true,
+        payMultiplier: "2.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "Nationwide",
+        remarks: "Nationwide regular holiday",
+      },
+      {
+        name: "All Saints' Day",
+        holidayType: "special_non_working",
+        isPaid: true,
+        payMultiplier: "1.30",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "Nationwide",
+        remarks: "Special non-working day (130% if worked)",
+      },
+      {
+        name: "Special Non-Working Day (No Work, No Pay)",
+        holidayType: "special_non_working",
+        isPaid: false,
+        payMultiplier: "1.30",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: false,
+        locationLabel: "Nationwide",
+        remarks: "Standard statutory no-work-no-pay special non-working day",
+      },
+      {
+        name: "Special Working Day",
+        holidayType: "special_working",
+        isPaid: true,
+        payMultiplier: "1.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: false,
+        locationLabel: "Nationwide",
+        remarks: "Regular work day observance (100% normal rate)",
+      },
+      {
+        name: "Company Anniversary / Foundation Day",
+        holidayType: "company_holiday",
+        isPaid: true,
+        payMultiplier: "1.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: true,
+        locationLabel: "All Offices",
+        remarks: "Company-granted paid holiday",
+      },
+      {
+        name: "Typhoon / Inclement Weather Work Suspension (With Pay)",
+        holidayType: "work_suspension",
+        isPaid: true,
+        payMultiplier: "1.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: false,
+        locationLabel: "NCR / Affected Offices",
+        remarks: "Full-day paid work suspension due to severe weather",
+      },
+      {
+        name: "Half-Day Afternoon Work Suspension (With Pay)",
+        holidayType: "work_suspension",
+        isPaid: true,
+        payMultiplier: "1.00",
+        allDay: false,
+        startTime: "13:00:00",
+        endTime: "17:00:00",
+        isRecurring: false,
+        locationLabel: "Affected Offices",
+        remarks: "Early dismissal / afternoon suspension with pay",
+      },
+      {
+        name: "Unpaid Force Majeure Work Suspension",
+        holidayType: "work_suspension",
+        isPaid: false,
+        payMultiplier: "0.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: false,
+        locationLabel: "Affected Offices",
+        remarks: "Unpaid suspension unless offset by leave credits",
+      },
+    ];
+
+    const newTemplates = sampleHolidayTemplates.filter(
+      (t) => !existingTemplateKeys.has(t.name.trim().toLowerCase()),
+    );
+    if (newTemplates.length > 0) {
+      await db.insert(holidayTemplates).values(
+        newTemplates.map((t) => ({
+          ...t,
+          isActive: true,
         })),
       );
     }

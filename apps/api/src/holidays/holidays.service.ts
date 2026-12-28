@@ -1,16 +1,24 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { type Database, holidays, offices } from "@starter/db";
+import { type Database, holidays, holidayTemplates, holidayTypes, offices } from "@starter/db";
 import {
   type CreateHolidayDto,
+  type CreateHolidayTemplateDto,
+  type CreateHolidayTypeDto,
   HOLIDAY_DEFAULT_MULTIPLIERS,
   type HolidayListResponse,
   type HolidayRecord,
   type HolidaySummaryCounts,
+  type HolidayTemplateRecord,
   type HolidayType,
+  type HolidayTypeColor,
+  type HolidayTypeRecord,
   type ListHolidaysQuery,
+  type ListHolidayTemplatesQuery,
   type LoadHolidayPresetResult,
   timeToMinutes,
   type UpdateHolidayDto,
+  type UpdateHolidayTemplateDto,
+  type UpdateHolidayTypeDto,
   type User,
 } from "@starter/shared";
 import { and, asc, count, desc, eq, gte, ilike, isNull, lte, or, type SQL, sql } from "drizzle-orm";
@@ -548,5 +556,362 @@ export class HolidaysService {
       insertedCount: toInsert.length,
       skippedCount: presets.length - toInsert.length,
     };
+  }
+
+  // -------------------------------------------------------------------------
+  // Reusable Holiday Setup / Catalog Templates
+  // -------------------------------------------------------------------------
+
+  private toTemplateRecord(row: typeof holidayTemplates.$inferSelect): HolidayTemplateRecord {
+    return {
+      id: row.id,
+      name: row.name,
+      holidayType: row.holidayType as HolidayType,
+      isPaid: row.isPaid,
+      payMultiplier: row.payMultiplier,
+      allDay: row.allDay,
+      startTime: row.startTime,
+      endTime: row.endTime,
+      isRecurring: row.isRecurring,
+      locationLabel: row.locationLabel,
+      remarks: row.remarks,
+      isActive: row.isActive,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async listTemplates(query: ListHolidayTemplatesQuery): Promise<HolidayTemplateRecord[]> {
+    const conditions: SQL[] = [];
+
+    if (query.search) {
+      const pattern = `%${query.search}%`;
+      conditions.push(
+        or(
+          ilike(holidayTemplates.name, pattern),
+          ilike(holidayTemplates.locationLabel, pattern),
+          ilike(holidayTemplates.remarks, pattern),
+        ) as SQL,
+      );
+    }
+
+    if (query.holidayType !== "all") {
+      conditions.push(eq(holidayTemplates.holidayType, query.holidayType));
+    }
+
+    if (query.isPaid === "true") {
+      conditions.push(eq(holidayTemplates.isPaid, true));
+    } else if (query.isPaid === "false") {
+      conditions.push(eq(holidayTemplates.isPaid, false));
+    }
+
+    if (query.isActive === "true") {
+      conditions.push(eq(holidayTemplates.isActive, true));
+    } else if (query.isActive === "false") {
+      conditions.push(eq(holidayTemplates.isActive, false));
+    }
+
+    const rows = await this.db
+      .select()
+      .from(holidayTemplates)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(asc(holidayTemplates.holidayType), asc(holidayTemplates.name));
+
+    return rows.map((row) => this.toTemplateRecord(row));
+  }
+
+  async createTemplate(dto: CreateHolidayTemplateDto): Promise<HolidayTemplateRecord> {
+    const [inserted] = await this.db
+      .insert(holidayTemplates)
+      .values({
+        name: dto.name,
+        holidayType: dto.holidayType,
+        isPaid: dto.isPaid,
+        payMultiplier: dto.payMultiplier ?? HOLIDAY_DEFAULT_MULTIPLIERS[dto.holidayType],
+        allDay: dto.allDay,
+        startTime: dto.allDay ? null : (dto.startTime ?? null),
+        endTime: dto.allDay ? null : (dto.endTime ?? null),
+        isRecurring: dto.isRecurring,
+        locationLabel: dto.locationLabel ?? null,
+        remarks: dto.remarks ?? null,
+        isActive: dto.isActive,
+      })
+      .returning();
+
+    if (!inserted) {
+      throw new BadRequestException("Failed to create holiday template");
+    }
+
+    return this.toTemplateRecord(inserted);
+  }
+
+  async updateTemplate(id: number, dto: UpdateHolidayTemplateDto): Promise<HolidayTemplateRecord> {
+    const [existing] = await this.db
+      .select()
+      .from(holidayTemplates)
+      .where(eq(holidayTemplates.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException(`Holiday template #${id} not found`);
+    }
+
+    const nextAllDay = dto.allDay ?? existing.allDay;
+    const nextStartTime = nextAllDay
+      ? null
+      : dto.startTime !== undefined
+        ? dto.startTime
+        : existing.startTime;
+    const nextEndTime = nextAllDay
+      ? null
+      : dto.endTime !== undefined
+        ? dto.endTime
+        : existing.endTime;
+
+    if (!nextAllDay) {
+      if (!nextStartTime || !nextEndTime) {
+        throw new BadRequestException("Start and end time are required for partial-day templates");
+      }
+      if (timeToMinutes(nextEndTime) <= timeToMinutes(nextStartTime)) {
+        throw new BadRequestException("End time must be after start time");
+      }
+    }
+
+    const [updated] = await this.db
+      .update(holidayTemplates)
+      .set({
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.holidayType !== undefined ? { holidayType: dto.holidayType } : {}),
+        ...(dto.isPaid !== undefined ? { isPaid: dto.isPaid } : {}),
+        ...(dto.payMultiplier !== undefined ? { payMultiplier: dto.payMultiplier } : {}),
+        allDay: nextAllDay,
+        startTime: nextStartTime,
+        endTime: nextEndTime,
+        ...(dto.isRecurring !== undefined ? { isRecurring: dto.isRecurring } : {}),
+        ...(dto.locationLabel !== undefined ? { locationLabel: dto.locationLabel } : {}),
+        ...(dto.remarks !== undefined ? { remarks: dto.remarks } : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(holidayTemplates.id, id))
+      .returning();
+
+    if (!updated) {
+      throw new NotFoundException(`Holiday template #${id} not found`);
+    }
+
+    return this.toTemplateRecord(updated);
+  }
+
+  async removeTemplate(id: number): Promise<void> {
+    const [deleted] = await this.db
+      .delete(holidayTemplates)
+      .where(eq(holidayTemplates.id, id))
+      .returning({ id: holidayTemplates.id });
+
+    if (!deleted) {
+      throw new NotFoundException(`Holiday template #${id} not found`);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Built-in & Custom Holiday Types
+  // -------------------------------------------------------------------------
+
+  private toHolidayTypeRecord(row: typeof holidayTypes.$inferSelect): HolidayTypeRecord {
+    return {
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      color: row.color as HolidayTypeColor,
+      defaultIsPaid: row.defaultIsPaid,
+      defaultPayMultiplier: row.defaultPayMultiplier,
+      isSystem: row.isSystem,
+      isActive: row.isActive,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  private async ensureDefaultHolidayTypes(): Promise<void> {
+    const defaults: Array<{
+      code: string;
+      name: string;
+      color: HolidayTypeColor;
+      defaultIsPaid: boolean;
+      defaultPayMultiplier: string;
+    }> = [
+      {
+        code: "regular_holiday",
+        name: "Regular Holiday",
+        color: "rose",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "2.00",
+      },
+      {
+        code: "special_non_working",
+        name: "Special Non-Working",
+        color: "amber",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "1.30",
+      },
+      {
+        code: "special_working",
+        name: "Special Working Day",
+        color: "sky",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "1.00",
+      },
+      {
+        code: "company_holiday",
+        name: "Company / Local Holiday",
+        color: "violet",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "1.00",
+      },
+      {
+        code: "work_suspension",
+        name: "Work Suspension",
+        color: "teal",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "1.00",
+      },
+    ];
+
+    await this.db
+      .insert(holidayTypes)
+      .values(
+        defaults.map((d) => ({
+          ...d,
+          isSystem: true,
+          isActive: true,
+        })),
+      )
+      .onConflictDoNothing({ target: holidayTypes.code });
+  }
+
+  async listHolidayTypes(): Promise<HolidayTypeRecord[]> {
+    await this.ensureDefaultHolidayTypes();
+    const rows = await this.db
+      .select()
+      .from(holidayTypes)
+      .orderBy(desc(holidayTypes.isSystem), asc(holidayTypes.id));
+    return rows.map((row) => this.toHolidayTypeRecord(row));
+  }
+
+  async createHolidayType(dto: CreateHolidayTypeDto): Promise<HolidayTypeRecord> {
+    await this.ensureDefaultHolidayTypes();
+
+    const baseCode = (
+      dto.code ??
+      dto.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 36)
+    ).trim();
+
+    if (!baseCode) {
+      throw new BadRequestException("Holiday type name must include letters or numbers");
+    }
+
+    const [existing] = await this.db
+      .select({ id: holidayTypes.id })
+      .from(holidayTypes)
+      .where(eq(holidayTypes.code, baseCode))
+      .limit(1);
+
+    if (existing) {
+      throw new BadRequestException(`A holiday type with code "${baseCode}" already exists`);
+    }
+
+    const [inserted] = await this.db
+      .insert(holidayTypes)
+      .values({
+        code: baseCode,
+        name: dto.name,
+        color: dto.color,
+        defaultIsPaid: dto.defaultIsPaid,
+        defaultPayMultiplier: dto.defaultPayMultiplier,
+        isSystem: false,
+        isActive: dto.isActive,
+      })
+      .returning();
+
+    if (!inserted) {
+      throw new BadRequestException("Failed to create holiday type");
+    }
+
+    return this.toHolidayTypeRecord(inserted);
+  }
+
+  async updateHolidayType(id: number, dto: UpdateHolidayTypeDto): Promise<HolidayTypeRecord> {
+    const [existing] = await this.db
+      .select()
+      .from(holidayTypes)
+      .where(eq(holidayTypes.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException(`Holiday type #${id} not found`);
+    }
+
+    const [updated] = await this.db
+      .update(holidayTypes)
+      .set({
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.color !== undefined ? { color: dto.color } : {}),
+        ...(dto.defaultIsPaid !== undefined ? { defaultIsPaid: dto.defaultIsPaid } : {}),
+        ...(dto.defaultPayMultiplier !== undefined
+          ? { defaultPayMultiplier: dto.defaultPayMultiplier }
+          : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(holidayTypes.id, id))
+      .returning();
+
+    if (!updated) {
+      throw new NotFoundException(`Holiday type #${id} not found`);
+    }
+
+    return this.toHolidayTypeRecord(updated);
+  }
+
+  async removeHolidayType(id: number): Promise<void> {
+    const [existing] = await this.db
+      .select()
+      .from(holidayTypes)
+      .where(eq(holidayTypes.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException(`Holiday type #${id} not found`);
+    }
+
+    if (existing.isSystem) {
+      throw new BadRequestException("Built-in holiday types cannot be deleted");
+    }
+
+    const [usedInHolidays, usedInTemplates] = await Promise.all([
+      this.db
+        .select({ total: count() })
+        .from(holidays)
+        .where(eq(holidays.holidayType, existing.code)),
+      this.db
+        .select({ total: count() })
+        .from(holidayTemplates)
+        .where(eq(holidayTemplates.holidayType, existing.code)),
+    ]);
+
+    const holidayUseCount = Number(usedInHolidays[0]?.total ?? 0);
+    const templateUseCount = Number(usedInTemplates[0]?.total ?? 0);
+    if (holidayUseCount > 0 || templateUseCount > 0) {
+      throw new BadRequestException(
+        `Cannot delete "${existing.name}" because it is used by ${holidayUseCount} calendar holiday(s) and ${templateUseCount} setup preset(s)`,
+      );
+    }
+
+    await this.db.delete(holidayTypes).where(eq(holidayTypes.id, id));
   }
 }

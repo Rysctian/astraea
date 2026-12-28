@@ -4,6 +4,7 @@ import {
   type ApplicationAuditLogRecord,
   type ApprovalStatus,
   adminEditReasonSchema,
+  applicationListScopeSchema,
 } from "./approvals.js";
 import { paginationQuerySchema } from "./pagination.js";
 
@@ -259,6 +260,7 @@ export type AdminEditLeaveDto = z.infer<typeof adminEditLeaveSchema>;
 export const listLeaveApplicationsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
   status: z.enum(["all", "pending", "approved", "disapproved", "cancelled"]).default("all"),
+  scope: applicationListScopeSchema,
   leaveTypeId: z.coerce.number().int().positive().optional(),
   dateFrom: z.string().regex(DATE_REGEX).optional(),
   dateTo: z.string().regex(DATE_REGEX).optional(),

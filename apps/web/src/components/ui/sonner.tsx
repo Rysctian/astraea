@@ -1,11 +1,13 @@
 import { CircleCheck, Info, Loader2, OctagonX, TriangleAlert } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps, toast } from "sonner";
+import { useTheme } from "@/lib/theme";
 
 function Toaster({ ...props }: ToasterProps) {
+  const { resolvedTheme } = useTheme();
   return (
     <Sonner
-      theme="system"
+      theme={resolvedTheme}
       position="bottom-right"
       richColors
       closeButton

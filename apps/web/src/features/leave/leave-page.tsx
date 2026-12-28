@@ -77,9 +77,17 @@ const DEFAULT_VISIBILITY: ColumnVisibilityState = {
   submittedAt: true,
 };
 
-export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveMainTab }) {
+export function LeavePage({
+  initialTab = "applications",
+  portalMode,
+}: {
+  initialTab?: LeaveMainTab;
+  portalMode?: "self" | "approver";
+}) {
   const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const listScope =
+    portalMode === "self" ? "mine" : portalMode === "approver" ? "approvals" : "all";
 
   const [activeTab, setActiveTab] = useState<LeaveMainTab>(initialTab);
   const [search, setSearch] = useState("");
@@ -115,13 +123,18 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
     Boolean(permissions.approver_setup?.canView) ||
     Boolean(permissions.leave_applications?.canDelete);
   const canCreate =
-    roleCode === "admin" ||
-    Boolean(permissions.leave_applications?.canCreate) ||
-    accessQuery.isPending;
+    portalMode !== "approver" &&
+    (roleCode === "admin" ||
+      Boolean(permissions.leave_applications?.canCreate) ||
+      accessQuery.isPending);
   const canOpenApproverSetup = roleCode === "admin" || Boolean(permissions.approver_setup?.canView);
 
   const effectiveTab: LeaveMainTab =
-    !isAdmin && activeTab !== "applications" ? "applications" : activeTab;
+    portalMode !== undefined
+      ? "applications"
+      : !isAdmin && activeTab !== "applications"
+        ? "applications"
+        : activeTab;
 
   const openApplyDrawer = () => {
     if (!canCreate) return;
@@ -162,6 +175,7 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
     queryKey: [
       "leave",
       "applications",
+      listScope,
       {
         search: search.trim(),
         statusFilter,
@@ -176,6 +190,7 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
     ],
     queryFn: () =>
       api.listLeaveApplications({
+        scope: listScope,
         search: search.trim() || undefined,
         status: statusFilter,
         leaveTypeId: leaveTypeFilter ? Number(leaveTypeFilter) : undefined,
@@ -278,11 +293,15 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
       });
     }
 
-    await queryClient.invalidateQueries({ queryKey: ["leave"] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["leave"] }),
+      queryClient.invalidateQueries({ queryKey: ["portal"] }),
+      queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+    ]);
   };
 
-  const columns = useMemo<ServerColumnDef<LeaveApplicationRecord>[]>(
-    () => [
+  const columns = useMemo<ServerColumnDef<LeaveApplicationRecord>[]>(() => {
+    const allColumns: ServerColumnDef<LeaveApplicationRecord>[] = [
       {
         id: "select",
         header: () => (
@@ -514,28 +533,44 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
           );
         },
       },
-    ],
-    [
-      actionableRows.length,
-      allActionableSelected,
-      selectedIds,
-      toggleAllActionable,
-      toggleRowSelection,
-    ],
-  );
+    ];
+    if (portalMode === "self") {
+      return allColumns.filter((col) => col.id !== "select" && col.id !== "employeeName");
+    }
+    return allColumns;
+  }, [
+    actionableRows.length,
+    allActionableSelected,
+    portalMode,
+    selectedIds,
+    toggleAllActionable,
+    toggleRowSelection,
+  ]);
 
   const filterCount = (leaveTypeFilter ? 1 : 0) + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
   const myCredits = myCreditsQuery.data ?? [];
+  const queuePending = rows.filter((r) => r.status === "pending").length;
+  const queueApproved = rows.filter((r) => r.status === "approved").length;
+  const queueDays = rows.reduce((sum, r) => sum + r.totalDays, 0);
 
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl tracking-tight text-foreground">Leave Management</h1>
+            <h1 className="text-2xl tracking-tight text-foreground">
+              {portalMode === "self"
+                ? "My Leave Applications"
+                : portalMode === "approver"
+                  ? "Manage Request · Leave Applications"
+                  : "Leave Management"}
+            </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Track annual leave balances, file whole-day or half-day leave requests with supporting
-              documents, and administer leave types, credits, and policies.
+              {portalMode === "self"
+                ? "Check your leave credit balances and file whole-day or half-day leave requests."
+                : portalMode === "approver"
+                  ? "Review and approve or disapprove employee leave requests routed to you."
+                  : "Track annual leave balances, file whole-day or half-day leave requests with supporting documents, and administer leave types, credits, and policies."}
             </p>
           </div>
 
@@ -547,41 +582,76 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
           ) : null}
         </div>
 
-        {/* Unified Three-Tab Switcher */}
-        <div>
-          <TabsList aria-label="Leave management tabs">
-            <TabsTrigger
-              active={effectiveTab === "applications"}
-              onClick={() => setActiveTab("applications")}
-            >
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Leave Applications</span>
-            </TabsTrigger>
-            {isAdmin ? (
-              <>
-                <TabsTrigger
-                  active={effectiveTab === "setup"}
-                  onClick={() => setActiveTab("setup")}
-                >
-                  <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Leave Setup</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  active={effectiveTab === "policies"}
-                  onClick={() => setActiveTab("policies")}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Leave Policies</span>
-                </TabsTrigger>
-              </>
-            ) : null}
-          </TabsList>
-        </div>
+        {/* Unified Three-Tab Switcher (Admin/Workspace only) */}
+        {portalMode === undefined ? (
+          <div>
+            <TabsList aria-label="Leave management tabs">
+              <TabsTrigger
+                active={effectiveTab === "applications"}
+                onClick={() => setActiveTab("applications")}
+              >
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Leave Applications</span>
+              </TabsTrigger>
+              {isAdmin ? (
+                <>
+                  <TabsTrigger
+                    active={effectiveTab === "setup"}
+                    onClick={() => setActiveTab("setup")}
+                  >
+                    <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Leave Setup</span>
+                  </TabsTrigger>
+                  <TabsTrigger
+                    active={effectiveTab === "policies"}
+                    onClick={() => setActiveTab("policies")}
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Leave Policies</span>
+                  </TabsTrigger>
+                </>
+              ) : null}
+            </TabsList>
+          </div>
+        ) : null}
 
         {effectiveTab === "applications" ? (
           <div className="space-y-4">
-            {/* Northstar Hairline-Divided Balance Utilization Strip */}
-            {myCredits.length > 0 ? (
+            {/* Northstar Hairline-Divided Strip */}
+            {portalMode === "approver" ? (
+              <KpiStrip
+                className="-mx-6"
+                items={[
+                  {
+                    id: "total",
+                    label: "Total requests",
+                    value: meta.total,
+                    delta: { text: "Matching current filter", tone: "neutral" },
+                  },
+                  {
+                    id: "pending",
+                    label: "Pending review",
+                    value: queuePending,
+                    delta: {
+                      text: queuePending > 0 ? "Awaiting approval" : "Queue clear",
+                      tone: queuePending > 0 ? "negative" : "positive",
+                    },
+                  },
+                  {
+                    id: "approved",
+                    label: "Approved (page)",
+                    value: queueApproved,
+                    delta: { text: "Granted leave days", tone: "positive" },
+                  },
+                  {
+                    id: "days",
+                    label: "Requested days (page)",
+                    value: queueDays.toFixed(1),
+                    delta: { text: "Across visible filings", tone: "neutral" },
+                  },
+                ]}
+              />
+            ) : myCredits.length > 0 ? (
               <KpiStrip
                 className="-mx-6"
                 items={myCredits.map((credit) => {
@@ -886,6 +956,7 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
             toast.success(`Submitted ${formatDays(days)} ${code} leave application.`);
             void Promise.all([
               queryClient.invalidateQueries({ queryKey: ["leave"] }),
+              queryClient.invalidateQueries({ queryKey: ["portal"] }),
               queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
             ]);
           }}
@@ -968,6 +1039,7 @@ export function LeavePage({ initialTab = "applications" }: { initialTab?: LeaveM
             toast.success(text);
             void Promise.all([
               queryClient.invalidateQueries({ queryKey: ["leave"] }),
+              queryClient.invalidateQueries({ queryKey: ["portal"] }),
               queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
             ]);
           }}

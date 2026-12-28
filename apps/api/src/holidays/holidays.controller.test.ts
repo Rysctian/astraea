@@ -59,6 +59,61 @@ describe("HolidaysController", () => {
       insertedCount: 18,
       skippedCount: 0,
     }),
+    listTemplates: vi.fn().mockResolvedValue([
+      {
+        id: 1,
+        name: "Typhoon / Inclement Weather Suspension",
+        holidayType: "work_suspension",
+        isPaid: true,
+        payMultiplier: "1.00",
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        isRecurring: false,
+        locationLabel: "NCR / Affected Offices",
+        remarks: "Paid work suspension due to severe weather",
+        isActive: true,
+        createdAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    ]),
+    createTemplate: vi.fn().mockImplementation(async (dto) => ({
+      id: 2,
+      ...dto,
+      payMultiplier: dto.payMultiplier ?? "2.00",
+      startTime: dto.startTime ?? null,
+      endTime: dto.endTime ?? null,
+      locationLabel: dto.locationLabel ?? null,
+      remarks: dto.remarks ?? null,
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    })),
+    updateTemplate: vi.fn(),
+    removeTemplate: vi.fn().mockResolvedValue(undefined),
+    listHolidayTypes: vi.fn().mockResolvedValue([
+      {
+        id: 1,
+        code: "regular_holiday",
+        name: "Regular Holiday",
+        color: "rose",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "2.00",
+        isSystem: true,
+        isActive: true,
+        createdAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    ]),
+    createHolidayType: vi.fn().mockImplementation(async (dto) => ({
+      id: 6,
+      code: dto.code ?? "local_fiesta",
+      ...dto,
+      isSystem: false,
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    })),
+    updateHolidayType: vi.fn(),
+    removeHolidayType: vi.fn().mockResolvedValue(undefined),
   };
 
   beforeAll(async () => {
@@ -123,5 +178,51 @@ describe("HolidaysController", () => {
     });
     expect(presetRes.statusCode).toBe(201);
     expect(presetRes.json().insertedCount).toBe(18);
+  });
+
+  it("lists and creates reusable holiday setup templates", async () => {
+    const listRes = await app.inject({
+      method: "GET",
+      url: "/holidays/templates",
+    });
+    expect(listRes.statusCode).toBe(200);
+    expect(listRes.json()[0].name).toBe("Typhoon / Inclement Weather Suspension");
+
+    const createRes = await app.inject({
+      method: "POST",
+      url: "/holidays/templates",
+      payload: {
+        name: "Company Anniversary",
+        holidayType: "company_holiday",
+        isPaid: true,
+        payMultiplier: "1.00",
+        allDay: true,
+        isRecurring: true,
+      },
+    });
+    expect(createRes.statusCode).toBe(201);
+    expect(createRes.json().name).toBe("Company Anniversary");
+  });
+
+  it("lists and creates custom holiday types", async () => {
+    const listRes = await app.inject({
+      method: "GET",
+      url: "/holidays/types",
+    });
+    expect(listRes.statusCode).toBe(200);
+    expect(listRes.json()[0].code).toBe("regular_holiday");
+
+    const createRes = await app.inject({
+      method: "POST",
+      url: "/holidays/types",
+      payload: {
+        name: "Local Fiesta",
+        color: "blue",
+        defaultIsPaid: true,
+        defaultPayMultiplier: "1.00",
+      },
+    });
+    expect(createRes.statusCode).toBe(201);
+    expect(createRes.json().name).toBe("Local Fiesta");
   });
 });

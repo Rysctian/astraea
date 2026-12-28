@@ -73,9 +73,11 @@ const DEFAULT_VISIBILITY: ColumnVisibilityState = {
   status: true,
 };
 
-export function OfficialBusinessPage() {
+export function OfficialBusinessPage({ portalMode }: { portalMode?: "self" | "approver" } = {}) {
   const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const listScope =
+    portalMode === "self" ? "mine" : portalMode === "approver" ? "approvals" : "all";
 
   const [search, setSearch] = useState("");
   const [selectedTypes, setSelectedTypes] = useState<ObType[]>([]);
@@ -109,9 +111,10 @@ export function OfficialBusinessPage() {
     Boolean(permissions.user_management?.canView) ||
     Boolean(permissions.approver_setup?.canView);
   const canCreate =
-    roleCode === "admin" ||
-    Boolean(permissions.official_business_applications?.canCreate) ||
-    accessQuery.isPending;
+    portalMode !== "approver" &&
+    (roleCode === "admin" ||
+      Boolean(permissions.official_business_applications?.canCreate) ||
+      accessQuery.isPending);
   const canOpenApproverSetup = roleCode === "admin" || Boolean(permissions.approver_setup?.canView);
 
   const openApplyDrawer = () => {
@@ -144,6 +147,7 @@ export function OfficialBusinessPage() {
   const listQuery = useQuery({
     queryKey: [
       "official-business",
+      listScope,
       {
         search: search.trim(),
         selectedTypes,
@@ -158,6 +162,7 @@ export function OfficialBusinessPage() {
     ],
     queryFn: () =>
       api.listOfficialBusinessApplications({
+        scope: listScope,
         search: search.trim() || undefined,
         obTypes: selectedTypes.length > 0 ? selectedTypes.join(",") : undefined,
         statuses: selectedStatuses.length > 0 ? selectedStatuses.join(",") : undefined,
@@ -278,11 +283,15 @@ export function OfficialBusinessPage() {
       });
     }
 
-    await queryClient.invalidateQueries({ queryKey: ["official-business"] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["official-business"] }),
+      queryClient.invalidateQueries({ queryKey: ["portal"] }),
+      queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+    ]);
   };
 
-  const columns = useMemo<ServerColumnDef<OfficialBusinessApplicationRecord>[]>(
-    () => [
+  const columns = useMemo<ServerColumnDef<OfficialBusinessApplicationRecord>[]>(() => {
+    const allColumns: ServerColumnDef<OfficialBusinessApplicationRecord>[] = [
       {
         id: "select",
         header: () => (
@@ -524,15 +533,19 @@ export function OfficialBusinessPage() {
           );
         },
       },
-    ],
-    [
-      actionableRows.length,
-      allActionableSelected,
-      selectedIds,
-      toggleAllActionable,
-      toggleRowSelection,
-    ],
-  );
+    ];
+    if (portalMode === "self") {
+      return allColumns.filter((col) => col.id !== "select" && col.id !== "employeeName");
+    }
+    return allColumns;
+  }, [
+    actionableRows.length,
+    allActionableSelected,
+    portalMode,
+    selectedIds,
+    toggleAllActionable,
+    toggleRowSelection,
+  ]);
 
   const activeFilterCount =
     selectedTypes.length +
@@ -545,10 +558,19 @@ export function OfficialBusinessPage() {
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl tracking-tight text-foreground">Official Business &amp; WFH</h1>
+            <h1 className="text-2xl tracking-tight text-foreground">
+              {portalMode === "self"
+                ? "My Official Business / WFH"
+                : portalMode === "approver"
+                  ? "Manage Request · Official Business & WFH"
+                  : "Official Business & WFH"}
+            </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Submit off-site business assignments and remote work arrangements with overlap
-              protection and multi-level approvals.
+              {portalMode === "self"
+                ? "Submit off-site business assignments and remote work arrangements."
+                : portalMode === "approver"
+                  ? "Review and approve or disapprove OB and WFH requests routed to you."
+                  : "Submit off-site business assignments and remote work arrangements with overlap protection and multi-level approvals."}
             </p>
           </div>
 
@@ -916,6 +938,7 @@ export function OfficialBusinessPage() {
           toast.success(text);
           void Promise.all([
             queryClient.invalidateQueries({ queryKey: ["official-business"] }),
+            queryClient.invalidateQueries({ queryKey: ["portal"] }),
             queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
           ]);
         }}

@@ -4,7 +4,7 @@ export { attendancePolicies } from "./attendance-policies.js";
 export { correctionApplicationDetails, correctionApplications } from "./corrections.js";
 export { cutOffPeriods, cutOffs } from "./cut-offs.js";
 export { employeeIdSequences, employees } from "./employees.js";
-export { holidays } from "./holidays.js";
+export { holidays, holidayTemplates, holidayTypes } from "./holidays.js";
 export {
   employeeLeaveCreditLogs,
   employeeLeaveCredits,

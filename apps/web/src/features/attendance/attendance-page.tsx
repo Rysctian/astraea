@@ -66,7 +66,7 @@ const DEFAULT_LOG_VISIBILITY: ColumnVisibilityState = {
   createdAt: true,
 };
 
-export function AttendancePage() {
+export function AttendancePage({ selfOnly = false }: { selfOnly?: boolean } = {}) {
   const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -99,16 +99,28 @@ export function AttendancePage() {
   const [entryDrawerOpen, setEntryDrawerOpen] = useState(false);
 
   const { registerCreateHandler, registerSearchFocusHandler } = useWorkspaceActions();
-  registerCreateHandler(() => setEntryDrawerOpen(true));
+  registerCreateHandler(() => {
+    if (!selfOnly) setEntryDrawerOpen(true);
+  });
   registerSearchFocusHandler(() => searchInputRef.current?.focus());
+
+  const authQuery = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: api.authMe,
+    enabled: selfOnly,
+  });
 
   const employeesQuery = useQuery({
     queryKey: ["employees", "attendance-picker"],
     queryFn: () => api.listEmployees({ page: 1, pageSize: 100 }),
+    enabled: !selfOnly,
   });
 
   const employees = employeesQuery.data?.data ?? [];
-  const effectiveEmployeeId = selectedEmployeeId || employees[0]?.employeeId || "";
+  const selfUser = authQuery.data?.user ?? null;
+  const effectiveEmployeeId = selfOnly
+    ? (selfUser?.employeeId ?? "")
+    : selectedEmployeeId || employees[0]?.employeeId || "";
 
   const presetsQuery = useQuery({
     queryKey: ["cut-offs", "presets", cutOffType],
@@ -141,6 +153,7 @@ export function AttendancePage() {
     queryKey: [
       "attendance",
       "logs",
+      selfOnly ? effectiveEmployeeId : "all",
       {
         logSearch: logSearch.trim(),
         logSourceFilter,
@@ -154,6 +167,7 @@ export function AttendancePage() {
     ],
     queryFn: () =>
       api.listAttendanceLogs({
+        employeeId: selfOnly ? effectiveEmployeeId || undefined : undefined,
         search: logSearch.trim() || undefined,
         source: logSourceFilter,
         dateFrom: logDateFrom || undefined,
@@ -164,7 +178,7 @@ export function AttendancePage() {
         sortDir: logSortDir,
       }),
     placeholderData: keepPreviousData,
-    enabled: activeTab === "logs",
+    enabled: activeTab === "logs" && (!selfOnly || Boolean(effectiveEmployeeId)),
   });
 
   const filteredDtrRows = useMemo(() => {
@@ -282,16 +296,22 @@ export function AttendancePage() {
     <div className="flex flex-col gap-5 px-6 py-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl tracking-tight text-foreground">Attendance &amp; Logs</h1>
+          <h1 className="text-2xl tracking-tight text-foreground">
+            {selfOnly ? "My Attendance & DTR" : "Attendance & Logs"}
+          </h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            Daily Time Record (DTR) evaluation, manual time entry, and bulk attendance log imports.
+            {selfOnly
+              ? "Review your daily time record (DTR), scheduled shifts, and recorded punch logs."
+              : "Daily Time Record (DTR) evaluation, manual time entry, and bulk attendance log imports."}
           </p>
         </div>
 
-        <Button type="button" size="sm" onClick={() => setEntryDrawerOpen(true)}>
-          <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          Add / Import Logs
-        </Button>
+        {!selfOnly ? (
+          <Button type="button" size="sm" onClick={() => setEntryDrawerOpen(true)}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Add / Import Logs
+          </Button>
+        ) : null}
       </div>
 
       {/* Top Segmented Tabs */}
@@ -303,7 +323,7 @@ export function AttendancePage() {
           </TabsTrigger>
           <TabsTrigger active={activeTab === "logs"} onClick={() => setActiveTab("logs")}>
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Manage In/Out</span>
+            <span>{selfOnly ? "My Punch Logs" : "Manage In/Out"}</span>
           </TabsTrigger>
         </TabsList>
       </div>
@@ -372,16 +392,26 @@ export function AttendancePage() {
                 <label htmlFor="dtr-emp" className="text-[11px] font-medium text-muted-foreground">
                   Employee
                 </label>
-                <SelectMenu
-                  id="dtr-emp"
-                  placeholder="Select employee..."
-                  value={effectiveEmployeeId}
-                  onValueChange={setSelectedEmployeeId}
-                  options={employees.map((e) => ({
-                    value: e.employeeId,
-                    label: `${e.firstName} ${e.lastName} (${e.employeeId})`,
-                  }))}
-                />
+                {selfOnly ? (
+                  <div
+                    id="dtr-emp"
+                    className="flex h-9 items-center truncate rounded-lg border border-border bg-muted/40 px-3 text-xs font-medium text-foreground"
+                  >
+                    {selfUser?.name ?? "Employee"}
+                    {effectiveEmployeeId ? ` (${effectiveEmployeeId})` : ""}
+                  </div>
+                ) : (
+                  <SelectMenu
+                    id="dtr-emp"
+                    placeholder="Select employee..."
+                    value={effectiveEmployeeId}
+                    onValueChange={setSelectedEmployeeId}
+                    options={employees.map((e) => ({
+                      value: e.employeeId,
+                      label: `${e.firstName} ${e.lastName} (${e.employeeId})`,
+                    }))}
+                  />
+                )}
               </div>
 
               <div className="space-y-1">
@@ -790,16 +820,18 @@ export function AttendancePage() {
         </div>
       )}
 
-      <LogEntryDrawer
-        key={`log-drawer-${effectiveEmployeeId}-${entryDrawerOpen ? "open" : "closed"}`}
-        open={entryDrawerOpen}
-        onOpenChange={setEntryDrawerOpen}
-        employees={employees}
-        defaultEmployeeId={effectiveEmployeeId}
-        onSaved={async () => {
-          await queryClient.invalidateQueries({ queryKey: ["attendance"] });
-        }}
-      />
+      {!selfOnly ? (
+        <LogEntryDrawer
+          key={`log-drawer-${effectiveEmployeeId}-${entryDrawerOpen ? "open" : "closed"}`}
+          open={entryDrawerOpen}
+          onOpenChange={setEntryDrawerOpen}
+          employees={employees}
+          defaultEmployeeId={effectiveEmployeeId}
+          onSaved={async () => {
+            await queryClient.invalidateQueries({ queryKey: ["attendance"] });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

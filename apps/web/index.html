@@ -10,6 +10,16 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("astraea-theme");
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const isDark = saved === "dark" || ((saved === "system" || !saved) && prefersDark);
+          document.documentElement.classList.toggle("dark", isDark);
+        } catch {}
+      })();
+    </script>
   </head>
   <body class="min-h-screen bg-background font-sans text-foreground antialiased">
     <div id="root"></div>

@@ -60,9 +60,11 @@ const DEFAULT_VISIBILITY: ColumnVisibilityState = {
   status: true,
 };
 
-export function OvertimePage() {
+export function OvertimePage({ portalMode }: { portalMode?: "self" | "approver" } = {}) {
   const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const listScope =
+    portalMode === "self" ? "mine" : portalMode === "approver" ? "approvals" : "all";
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -99,9 +101,10 @@ export function OvertimePage() {
     Boolean(permissions.user_management?.canView) ||
     Boolean(permissions.approver_setup?.canView);
   const canCreate =
-    roleCode === "admin" ||
-    Boolean(permissions.overtime_applications?.canCreate) ||
-    accessQuery.isPending;
+    portalMode !== "approver" &&
+    (roleCode === "admin" ||
+      Boolean(permissions.overtime_applications?.canCreate) ||
+      accessQuery.isPending);
   const canOpenApproverSetup = roleCode === "admin" || Boolean(permissions.approver_setup?.canView);
 
   const openApplyDrawer = () => {
@@ -125,6 +128,7 @@ export function OvertimePage() {
   const listQuery = useQuery({
     queryKey: [
       "overtime",
+      listScope,
       {
         search: search.trim(),
         statusFilter,
@@ -138,6 +142,7 @@ export function OvertimePage() {
     ],
     queryFn: () =>
       api.listOvertimeApplications({
+        scope: listScope,
         search: search.trim() || undefined,
         status: statusFilter,
         submittedFrom: submittedFrom || undefined,
@@ -255,11 +260,15 @@ export function OvertimePage() {
       });
     }
 
-    await queryClient.invalidateQueries({ queryKey: ["overtime"] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["overtime"] }),
+      queryClient.invalidateQueries({ queryKey: ["portal"] }),
+      queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
+    ]);
   };
 
-  const columns = useMemo<ServerColumnDef<OvertimeApplicationRecord>[]>(
-    () => [
+  const columns = useMemo<ServerColumnDef<OvertimeApplicationRecord>[]>(() => {
+    const allColumns: ServerColumnDef<OvertimeApplicationRecord>[] = [
       {
         id: "select",
         header: () => (
@@ -485,15 +494,19 @@ export function OvertimePage() {
           );
         },
       },
-    ],
-    [
-      actionableRows.length,
-      allActionableSelected,
-      selectedIds,
-      toggleAllActionable,
-      toggleRowSelection,
-    ],
-  );
+    ];
+    if (portalMode === "self") {
+      return allColumns.filter((col) => col.id !== "select" && col.id !== "employeeName");
+    }
+    return allColumns;
+  }, [
+    actionableRows.length,
+    allActionableSelected,
+    portalMode,
+    selectedIds,
+    toggleAllActionable,
+    toggleRowSelection,
+  ]);
 
   const currentUser = authQuery.data?.user ?? null;
   const currentEmployee = currentUser?.employeeId
@@ -512,10 +525,19 @@ export function OvertimePage() {
       <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl tracking-tight text-foreground">Overtime Applications</h1>
+            <h1 className="text-2xl tracking-tight text-foreground">
+              {portalMode === "self"
+                ? "My Overtime Requests"
+                : portalMode === "approver"
+                  ? "Manage Request · Overtime"
+                  : "Overtime Applications"}
+            </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              File overtime requests outside scheduled shifts, review net hours after break
-              deductions, and process multi-level approvals.
+              {portalMode === "self"
+                ? "File overtime requests outside your scheduled shift and track approval progress."
+                : portalMode === "approver"
+                  ? "Review and approve or disapprove overtime requests routed to you."
+                  : "File overtime requests outside scheduled shifts, review net hours after break deductions, and process multi-level approvals."}
             </p>
           </div>
 
@@ -836,6 +858,7 @@ export function OvertimePage() {
           toast.success(msg);
           void Promise.all([
             queryClient.invalidateQueries({ queryKey: ["overtime"] }),
+            queryClient.invalidateQueries({ queryKey: ["portal"] }),
             queryClient.invalidateQueries({ queryKey: ["sidebar", "counts"] }),
           ]);
         }}

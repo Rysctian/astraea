@@ -156,3 +156,21 @@ export interface CurrentUserAccessResponse {
     }>;
   }>;
 }
+
+export function isAdminAccess(
+  access: Pick<CurrentUserAccessResponse, "role" | "permissions"> | null | undefined,
+): boolean {
+  if (!access) return false;
+  const roleCode = access.role?.code ?? null;
+  return (
+    roleCode === "admin" ||
+    Boolean(access.permissions.user_management?.canView) ||
+    Boolean(access.permissions.approver_setup?.canView)
+  );
+}
+
+export function isEmployeePortalAccess(
+  access: Pick<CurrentUserAccessResponse, "role" | "permissions"> | null | undefined,
+): boolean {
+  return Boolean(access && access.role !== null && !isAdminAccess(access));
+}

@@ -16,6 +16,12 @@ export const APPROVAL_STATUSES = ["pending", "approved", "disapproved", "cancell
 
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 
+export const APPLICATION_LIST_SCOPES = ["all", "mine", "approvals"] as const;
+
+export type ApplicationListScope = (typeof APPLICATION_LIST_SCOPES)[number];
+
+export const applicationListScopeSchema = z.enum(APPLICATION_LIST_SCOPES).default("all");
+
 export const applicationTypeSchema = z.enum(APPLICATION_TYPES);
 
 export const approverStepInputSchema = z.object({

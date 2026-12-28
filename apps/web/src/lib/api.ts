@@ -20,6 +20,8 @@ import type {
   CreateCutOffDto,
   CreateEmployeeDto,
   CreateHolidayDto,
+  CreateHolidayTemplateDto,
+  CreateHolidayTypeDto,
   CreateLeaveApplicationDto,
   CreateLeavePolicyDto,
   CreateLeaveTypeDto,
@@ -45,6 +47,8 @@ import type {
   EmployeeSupervisorSummary,
   HolidayListResponse,
   HolidayRecord,
+  HolidayTemplateRecord,
+  HolidayTypeRecord,
   ImportLogsResult,
   ImportLogsRowError,
   LeaveApplicationRecord,
@@ -60,6 +64,7 @@ import type {
   ListEmployeeSchedulesQuery,
   ListEmployeesQuery,
   ListHolidaysQuery,
+  ListHolidayTemplatesQuery,
   ListLeaveApplicationsQuery,
   ListLeaveCreditsQuery,
   ListLeavePoliciesQuery,
@@ -102,6 +107,8 @@ import type {
   UpdateEmployeeDto,
   UpdateEmployeeScheduleDto,
   UpdateHolidayDto,
+  UpdateHolidayTemplateDto,
+  UpdateHolidayTypeDto,
   UpdateLeavePolicyDto,
   UpdateLeaveTypeDto,
   UpdateReferenceItemDto,
@@ -674,5 +681,36 @@ export const api = {
     request<LoadHolidayPresetResult>("/holidays/presets/ph", {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  listHolidayTemplates: (query: Partial<ListHolidayTemplatesQuery> = {}) =>
+    request<HolidayTemplateRecord[]>(`/holidays/templates${toQueryString(query)}`),
+  createHolidayTemplate: (data: CreateHolidayTemplateDto) =>
+    request<HolidayTemplateRecord>("/holidays/templates", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateHolidayTemplate: (id: number, data: UpdateHolidayTemplateDto) =>
+    request<HolidayTemplateRecord>(`/holidays/templates/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteHolidayTemplate: (id: number) =>
+    request<void>(`/holidays/templates/${id}`, {
+      method: "DELETE",
+    }),
+  listHolidayTypes: () => request<HolidayTypeRecord[]>("/holidays/types"),
+  createHolidayType: (data: CreateHolidayTypeDto) =>
+    request<HolidayTypeRecord>("/holidays/types", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateHolidayType: (id: number, data: UpdateHolidayTypeDto) =>
+    request<HolidayTypeRecord>(`/holidays/types/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteHolidayType: (id: number) =>
+    request<void>(`/holidays/types/${id}`, {
+      method: "DELETE",
     }),
 };

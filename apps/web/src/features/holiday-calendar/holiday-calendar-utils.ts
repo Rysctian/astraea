@@ -1,4 +1,10 @@
-import type { HolidayRecord, HolidayType } from "@starter/shared";
+import {
+  HOLIDAY_TYPE_LABELS,
+  type HolidayRecord,
+  type HolidayType,
+  type HolidayTypeColor,
+  type HolidayTypeRecord,
+} from "@starter/shared";
 import {
   addDays,
   endOfMonth,
@@ -27,46 +33,101 @@ export interface HolidayTypeStyle {
   pillText: string;
   dotColor: string;
   timeText: string;
-  badgeVariant: "purple" | "amber" | "blue" | "emerald" | "neutral";
+  badgeVariant: "purple" | "amber" | "blue" | "emerald" | "neutral" | "rose";
 }
 
-export const HOLIDAY_TYPE_STYLES: Record<HolidayType, HolidayTypeStyle> = {
-  regular_holiday: {
+export const HOLIDAY_COLOR_STYLES: Record<HolidayTypeColor, HolidayTypeStyle> = {
+  rose: {
     pillBg: "bg-rose-500/12 hover:bg-rose-500/18",
     pillText: "text-rose-700 dark:text-rose-300",
     dotColor: "bg-rose-500",
     timeText: "text-rose-600 dark:text-rose-400",
-    badgeVariant: "purple",
+    badgeVariant: "rose",
   },
-  special_non_working: {
+  amber: {
     pillBg: "bg-amber-500/14 hover:bg-amber-500/20",
     pillText: "text-amber-800 dark:text-amber-300",
     dotColor: "bg-amber-500",
     timeText: "text-amber-700 dark:text-amber-400",
     badgeVariant: "amber",
   },
-  special_working: {
+  sky: {
     pillBg: "bg-sky-500/12 hover:bg-sky-500/18",
     pillText: "text-sky-700 dark:text-sky-300",
     dotColor: "bg-sky-500",
     timeText: "text-sky-600 dark:text-sky-400",
     badgeVariant: "blue",
   },
-  company_holiday: {
+  violet: {
     pillBg: "bg-violet-500/12 hover:bg-violet-500/18",
     pillText: "text-violet-700 dark:text-violet-300",
     dotColor: "bg-violet-500",
     timeText: "text-violet-600 dark:text-violet-400",
     badgeVariant: "purple",
   },
-  work_suspension: {
+  teal: {
     pillBg: "bg-teal-500/12 hover:bg-teal-500/18",
     pillText: "text-teal-700 dark:text-teal-300",
     dotColor: "bg-teal-500",
     timeText: "text-teal-600 dark:text-teal-400",
     badgeVariant: "emerald",
   },
+  emerald: {
+    pillBg: "bg-emerald-500/12 hover:bg-emerald-500/18",
+    pillText: "text-emerald-700 dark:text-emerald-300",
+    dotColor: "bg-emerald-500",
+    timeText: "text-emerald-600 dark:text-emerald-400",
+    badgeVariant: "emerald",
+  },
+  blue: {
+    pillBg: "bg-blue-500/12 hover:bg-blue-500/18",
+    pillText: "text-blue-700 dark:text-blue-300",
+    dotColor: "bg-blue-500",
+    timeText: "text-blue-600 dark:text-blue-400",
+    badgeVariant: "blue",
+  },
+  neutral: {
+    pillBg: "bg-zinc-500/12 hover:bg-zinc-500/18",
+    pillText: "text-zinc-700 dark:text-zinc-300",
+    dotColor: "bg-zinc-500",
+    timeText: "text-zinc-600 dark:text-zinc-400",
+    badgeVariant: "neutral",
+  },
 };
+
+export const HOLIDAY_TYPE_STYLES: Record<string, HolidayTypeStyle> = {
+  regular_holiday: HOLIDAY_COLOR_STYLES.rose,
+  special_non_working: HOLIDAY_COLOR_STYLES.amber,
+  special_working: HOLIDAY_COLOR_STYLES.sky,
+  company_holiday: HOLIDAY_COLOR_STYLES.violet,
+  work_suspension: HOLIDAY_COLOR_STYLES.teal,
+};
+
+export function getHolidayTypeStyle(
+  typeCode: HolidayType,
+  holidayTypes?: HolidayTypeRecord[],
+): HolidayTypeStyle {
+  const matched = holidayTypes?.find((t) => t.code === typeCode);
+  if (matched && HOLIDAY_COLOR_STYLES[matched.color]) {
+    return HOLIDAY_COLOR_STYLES[matched.color];
+  }
+  return HOLIDAY_TYPE_STYLES[typeCode] ?? HOLIDAY_COLOR_STYLES.neutral;
+}
+
+export function getHolidayTypeLabel(
+  typeCode: HolidayType,
+  holidayTypes?: HolidayTypeRecord[],
+): string {
+  const matched = holidayTypes?.find((t) => t.code === typeCode);
+  if (matched) return matched.name;
+  return (
+    HOLIDAY_TYPE_LABELS[typeCode] ??
+    typeCode
+      .split(/[_-]+/)
+      .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : ""))
+      .join(" ")
+  );
+}
 
 export const WEEKDAY_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 

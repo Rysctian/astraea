@@ -169,7 +169,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-semibold tracking-tight text-foreground">{fullName}</h1>
-                <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+                <span className="rounded-md text-muted-foreground bg-background px-2 py-0.5 font-mono text-xs font-medium text-foreground">
                   {employee.employeeId}
                 </span>
                 <Badge

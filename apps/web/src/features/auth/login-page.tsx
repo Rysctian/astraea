@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Check, Eye, EyeOff, KeyRound, Layers, Loader2, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -84,9 +85,12 @@ export function LoginPage() {
             </div>
             <span>Astraea HRIS</span>
           </div>
-          <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            Workspace Portal
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              Workspace Portal
+            </span>
+            <ThemeToggle compact />
+          </div>
         </div>
 
         <div className="flex flex-1 items-center justify-center">

@@ -25,9 +25,21 @@ import { Route as ProtectedAttendancePoliciesRouteImport } from './routes/_prote
 import { Route as ProtectedAttendanceSchedulesRouteImport } from './routes/_protected.attendance.schedules'
 import { Route as ProtectedEmployeesIndexRouteImport } from './routes/_protected.employees.index'
 import { Route as ProtectedEmployeesEmployeeIdRouteImport } from './routes/_protected.employees.$employeeId'
+import { Route as ProtectedPortalIndexRouteImport } from './routes/_protected.portal.index'
+import { Route as ProtectedPortalAttendanceRouteImport } from './routes/_protected.portal.attendance'
+import { Route as ProtectedPortalCalendarRouteImport } from './routes/_protected.portal.calendar'
+import { Route as ProtectedPortalProfileRouteImport } from './routes/_protected.portal.profile'
 import { Route as ProtectedSetupAdministrativeRouteImport } from './routes/_protected.setup.administrative'
 import { Route as ProtectedSetupEmployeeInfoRouteImport } from './routes/_protected.setup.employee-info'
 import { Route as ProtectedSetupEmploymentRouteImport } from './routes/_protected.setup.employment'
+import { Route as ProtectedPortalApplicationsCorrectionsRouteImport } from './routes/_protected.portal.applications.corrections'
+import { Route as ProtectedPortalApplicationsLeaveRouteImport } from './routes/_protected.portal.applications.leave'
+import { Route as ProtectedPortalApplicationsOfficialBusinessRouteImport } from './routes/_protected.portal.applications.official-business'
+import { Route as ProtectedPortalApplicationsOvertimeRouteImport } from './routes/_protected.portal.applications.overtime'
+import { Route as ProtectedPortalManageRequestsCorrectionsRouteImport } from './routes/_protected.portal.manage-requests.corrections'
+import { Route as ProtectedPortalManageRequestsLeaveRouteImport } from './routes/_protected.portal.manage-requests.leave'
+import { Route as ProtectedPortalManageRequestsOfficialBusinessRouteImport } from './routes/_protected.portal.manage-requests.official-business'
+import { Route as ProtectedPortalManageRequestsOvertimeRouteImport } from './routes/_protected.portal.manage-requests.overtime'
 
 const ProtectedRoute = ProtectedRouteImport.update({
   id: '/_protected',
@@ -119,6 +131,27 @@ const ProtectedEmployeesEmployeeIdRoute =
     path: '/employees/$employeeId',
     getParentRoute: () => ProtectedRoute,
   } as any)
+const ProtectedPortalIndexRoute = ProtectedPortalIndexRouteImport.update({
+  id: '/portal/',
+  path: '/portal/',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedPortalAttendanceRoute =
+  ProtectedPortalAttendanceRouteImport.update({
+    id: '/portal/attendance',
+    path: '/portal/attendance',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalCalendarRoute = ProtectedPortalCalendarRouteImport.update({
+  id: '/portal/calendar',
+  path: '/portal/calendar',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedPortalProfileRoute = ProtectedPortalProfileRouteImport.update({
+  id: '/portal/profile',
+  path: '/portal/profile',
+  getParentRoute: () => ProtectedRoute,
+} as any)
 const ProtectedSetupAdministrativeRoute =
   ProtectedSetupAdministrativeRouteImport.update({
     id: '/setup/administrative',
@@ -137,6 +170,54 @@ const ProtectedSetupEmploymentRoute =
     path: '/setup/employment',
     getParentRoute: () => ProtectedRoute,
   } as any)
+const ProtectedPortalApplicationsCorrectionsRoute =
+  ProtectedPortalApplicationsCorrectionsRouteImport.update({
+    id: '/portal/applications/corrections',
+    path: '/portal/applications/corrections',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalApplicationsLeaveRoute =
+  ProtectedPortalApplicationsLeaveRouteImport.update({
+    id: '/portal/applications/leave',
+    path: '/portal/applications/leave',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalApplicationsOfficialBusinessRoute =
+  ProtectedPortalApplicationsOfficialBusinessRouteImport.update({
+    id: '/portal/applications/official-business',
+    path: '/portal/applications/official-business',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalApplicationsOvertimeRoute =
+  ProtectedPortalApplicationsOvertimeRouteImport.update({
+    id: '/portal/applications/overtime',
+    path: '/portal/applications/overtime',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalManageRequestsCorrectionsRoute =
+  ProtectedPortalManageRequestsCorrectionsRouteImport.update({
+    id: '/portal/manage-requests/corrections',
+    path: '/portal/manage-requests/corrections',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalManageRequestsLeaveRoute =
+  ProtectedPortalManageRequestsLeaveRouteImport.update({
+    id: '/portal/manage-requests/leave',
+    path: '/portal/manage-requests/leave',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalManageRequestsOfficialBusinessRoute =
+  ProtectedPortalManageRequestsOfficialBusinessRouteImport.update({
+    id: '/portal/manage-requests/official-business',
+    path: '/portal/manage-requests/official-business',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
+const ProtectedPortalManageRequestsOvertimeRoute =
+  ProtectedPortalManageRequestsOvertimeRouteImport.update({
+    id: '/portal/manage-requests/overtime',
+    path: '/portal/manage-requests/overtime',
+    getParentRoute: () => ProtectedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ProtectedIndexRoute
@@ -152,11 +233,23 @@ export interface FileRoutesByFullPath {
   '/attendance/policies': typeof ProtectedAttendancePoliciesRoute
   '/attendance/schedules': typeof ProtectedAttendanceSchedulesRoute
   '/employees/$employeeId': typeof ProtectedEmployeesEmployeeIdRoute
+  '/portal/attendance': typeof ProtectedPortalAttendanceRoute
+  '/portal/calendar': typeof ProtectedPortalCalendarRoute
+  '/portal/profile': typeof ProtectedPortalProfileRoute
   '/setup/administrative': typeof ProtectedSetupAdministrativeRoute
   '/setup/employee-info': typeof ProtectedSetupEmployeeInfoRoute
   '/setup/employment': typeof ProtectedSetupEmploymentRoute
   '/attendance/': typeof ProtectedAttendanceIndexRoute
   '/employees/': typeof ProtectedEmployeesIndexRoute
+  '/portal/': typeof ProtectedPortalIndexRoute
+  '/portal/applications/corrections': typeof ProtectedPortalApplicationsCorrectionsRoute
+  '/portal/applications/leave': typeof ProtectedPortalApplicationsLeaveRoute
+  '/portal/applications/official-business': typeof ProtectedPortalApplicationsOfficialBusinessRoute
+  '/portal/applications/overtime': typeof ProtectedPortalApplicationsOvertimeRoute
+  '/portal/manage-requests/corrections': typeof ProtectedPortalManageRequestsCorrectionsRoute
+  '/portal/manage-requests/leave': typeof ProtectedPortalManageRequestsLeaveRoute
+  '/portal/manage-requests/official-business': typeof ProtectedPortalManageRequestsOfficialBusinessRoute
+  '/portal/manage-requests/overtime': typeof ProtectedPortalManageRequestsOvertimeRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -172,11 +265,23 @@ export interface FileRoutesByTo {
   '/attendance/policies': typeof ProtectedAttendancePoliciesRoute
   '/attendance/schedules': typeof ProtectedAttendanceSchedulesRoute
   '/employees/$employeeId': typeof ProtectedEmployeesEmployeeIdRoute
+  '/portal/attendance': typeof ProtectedPortalAttendanceRoute
+  '/portal/calendar': typeof ProtectedPortalCalendarRoute
+  '/portal/profile': typeof ProtectedPortalProfileRoute
   '/setup/administrative': typeof ProtectedSetupAdministrativeRoute
   '/setup/employee-info': typeof ProtectedSetupEmployeeInfoRoute
   '/setup/employment': typeof ProtectedSetupEmploymentRoute
   '/attendance': typeof ProtectedAttendanceIndexRoute
   '/employees': typeof ProtectedEmployeesIndexRoute
+  '/portal': typeof ProtectedPortalIndexRoute
+  '/portal/applications/corrections': typeof ProtectedPortalApplicationsCorrectionsRoute
+  '/portal/applications/leave': typeof ProtectedPortalApplicationsLeaveRoute
+  '/portal/applications/official-business': typeof ProtectedPortalApplicationsOfficialBusinessRoute
+  '/portal/applications/overtime': typeof ProtectedPortalApplicationsOvertimeRoute
+  '/portal/manage-requests/corrections': typeof ProtectedPortalManageRequestsCorrectionsRoute
+  '/portal/manage-requests/leave': typeof ProtectedPortalManageRequestsLeaveRoute
+  '/portal/manage-requests/official-business': typeof ProtectedPortalManageRequestsOfficialBusinessRoute
+  '/portal/manage-requests/overtime': typeof ProtectedPortalManageRequestsOvertimeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -194,11 +299,23 @@ export interface FileRoutesById {
   '/_protected/attendance/policies': typeof ProtectedAttendancePoliciesRoute
   '/_protected/attendance/schedules': typeof ProtectedAttendanceSchedulesRoute
   '/_protected/employees/$employeeId': typeof ProtectedEmployeesEmployeeIdRoute
+  '/_protected/portal/attendance': typeof ProtectedPortalAttendanceRoute
+  '/_protected/portal/calendar': typeof ProtectedPortalCalendarRoute
+  '/_protected/portal/profile': typeof ProtectedPortalProfileRoute
   '/_protected/setup/administrative': typeof ProtectedSetupAdministrativeRoute
   '/_protected/setup/employee-info': typeof ProtectedSetupEmployeeInfoRoute
   '/_protected/setup/employment': typeof ProtectedSetupEmploymentRoute
   '/_protected/attendance/': typeof ProtectedAttendanceIndexRoute
   '/_protected/employees/': typeof ProtectedEmployeesIndexRoute
+  '/_protected/portal/': typeof ProtectedPortalIndexRoute
+  '/_protected/portal/applications/corrections': typeof ProtectedPortalApplicationsCorrectionsRoute
+  '/_protected/portal/applications/leave': typeof ProtectedPortalApplicationsLeaveRoute
+  '/_protected/portal/applications/official-business': typeof ProtectedPortalApplicationsOfficialBusinessRoute
+  '/_protected/portal/applications/overtime': typeof ProtectedPortalApplicationsOvertimeRoute
+  '/_protected/portal/manage-requests/corrections': typeof ProtectedPortalManageRequestsCorrectionsRoute
+  '/_protected/portal/manage-requests/leave': typeof ProtectedPortalManageRequestsLeaveRoute
+  '/_protected/portal/manage-requests/official-business': typeof ProtectedPortalManageRequestsOfficialBusinessRoute
+  '/_protected/portal/manage-requests/overtime': typeof ProtectedPortalManageRequestsOvertimeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -216,11 +333,23 @@ export interface FileRouteTypes {
     | '/attendance/policies'
     | '/attendance/schedules'
     | '/employees/$employeeId'
+    | '/portal/attendance'
+    | '/portal/calendar'
+    | '/portal/profile'
     | '/setup/administrative'
     | '/setup/employee-info'
     | '/setup/employment'
     | '/attendance/'
     | '/employees/'
+    | '/portal/'
+    | '/portal/applications/corrections'
+    | '/portal/applications/leave'
+    | '/portal/applications/official-business'
+    | '/portal/applications/overtime'
+    | '/portal/manage-requests/corrections'
+    | '/portal/manage-requests/leave'
+    | '/portal/manage-requests/official-business'
+    | '/portal/manage-requests/overtime'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -236,11 +365,23 @@ export interface FileRouteTypes {
     | '/attendance/policies'
     | '/attendance/schedules'
     | '/employees/$employeeId'
+    | '/portal/attendance'
+    | '/portal/calendar'
+    | '/portal/profile'
     | '/setup/administrative'
     | '/setup/employee-info'
     | '/setup/employment'
     | '/attendance'
     | '/employees'
+    | '/portal'
+    | '/portal/applications/corrections'
+    | '/portal/applications/leave'
+    | '/portal/applications/official-business'
+    | '/portal/applications/overtime'
+    | '/portal/manage-requests/corrections'
+    | '/portal/manage-requests/leave'
+    | '/portal/manage-requests/official-business'
+    | '/portal/manage-requests/overtime'
   id:
     | '__root__'
     | '/_protected'
@@ -257,11 +398,23 @@ export interface FileRouteTypes {
     | '/_protected/attendance/policies'
     | '/_protected/attendance/schedules'
     | '/_protected/employees/$employeeId'
+    | '/_protected/portal/attendance'
+    | '/_protected/portal/calendar'
+    | '/_protected/portal/profile'
     | '/_protected/setup/administrative'
     | '/_protected/setup/employee-info'
     | '/_protected/setup/employment'
     | '/_protected/attendance/'
     | '/_protected/employees/'
+    | '/_protected/portal/'
+    | '/_protected/portal/applications/corrections'
+    | '/_protected/portal/applications/leave'
+    | '/_protected/portal/applications/official-business'
+    | '/_protected/portal/applications/overtime'
+    | '/_protected/portal/manage-requests/corrections'
+    | '/_protected/portal/manage-requests/leave'
+    | '/_protected/portal/manage-requests/official-business'
+    | '/_protected/portal/manage-requests/overtime'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -383,6 +536,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedEmployeesEmployeeIdRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/portal/': {
+      id: '/_protected/portal/'
+      path: '/portal'
+      fullPath: '/portal/'
+      preLoaderRoute: typeof ProtectedPortalIndexRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/attendance': {
+      id: '/_protected/portal/attendance'
+      path: '/portal/attendance'
+      fullPath: '/portal/attendance'
+      preLoaderRoute: typeof ProtectedPortalAttendanceRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/calendar': {
+      id: '/_protected/portal/calendar'
+      path: '/portal/calendar'
+      fullPath: '/portal/calendar'
+      preLoaderRoute: typeof ProtectedPortalCalendarRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/profile': {
+      id: '/_protected/portal/profile'
+      path: '/portal/profile'
+      fullPath: '/portal/profile'
+      preLoaderRoute: typeof ProtectedPortalProfileRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_protected/setup/administrative': {
       id: '/_protected/setup/administrative'
       path: '/setup/administrative'
@@ -404,6 +585,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedSetupEmploymentRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/portal/applications/corrections': {
+      id: '/_protected/portal/applications/corrections'
+      path: '/portal/applications/corrections'
+      fullPath: '/portal/applications/corrections'
+      preLoaderRoute: typeof ProtectedPortalApplicationsCorrectionsRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/applications/leave': {
+      id: '/_protected/portal/applications/leave'
+      path: '/portal/applications/leave'
+      fullPath: '/portal/applications/leave'
+      preLoaderRoute: typeof ProtectedPortalApplicationsLeaveRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/applications/official-business': {
+      id: '/_protected/portal/applications/official-business'
+      path: '/portal/applications/official-business'
+      fullPath: '/portal/applications/official-business'
+      preLoaderRoute: typeof ProtectedPortalApplicationsOfficialBusinessRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/applications/overtime': {
+      id: '/_protected/portal/applications/overtime'
+      path: '/portal/applications/overtime'
+      fullPath: '/portal/applications/overtime'
+      preLoaderRoute: typeof ProtectedPortalApplicationsOvertimeRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/manage-requests/corrections': {
+      id: '/_protected/portal/manage-requests/corrections'
+      path: '/portal/manage-requests/corrections'
+      fullPath: '/portal/manage-requests/corrections'
+      preLoaderRoute: typeof ProtectedPortalManageRequestsCorrectionsRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/manage-requests/leave': {
+      id: '/_protected/portal/manage-requests/leave'
+      path: '/portal/manage-requests/leave'
+      fullPath: '/portal/manage-requests/leave'
+      preLoaderRoute: typeof ProtectedPortalManageRequestsLeaveRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/manage-requests/official-business': {
+      id: '/_protected/portal/manage-requests/official-business'
+      path: '/portal/manage-requests/official-business'
+      fullPath: '/portal/manage-requests/official-business'
+      preLoaderRoute: typeof ProtectedPortalManageRequestsOfficialBusinessRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/portal/manage-requests/overtime': {
+      id: '/_protected/portal/manage-requests/overtime'
+      path: '/portal/manage-requests/overtime'
+      fullPath: '/portal/manage-requests/overtime'
+      preLoaderRoute: typeof ProtectedPortalManageRequestsOvertimeRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
   }
 }
 
@@ -420,11 +657,23 @@ interface ProtectedRouteChildren {
   ProtectedAttendancePoliciesRoute: typeof ProtectedAttendancePoliciesRoute
   ProtectedAttendanceSchedulesRoute: typeof ProtectedAttendanceSchedulesRoute
   ProtectedEmployeesEmployeeIdRoute: typeof ProtectedEmployeesEmployeeIdRoute
+  ProtectedPortalAttendanceRoute: typeof ProtectedPortalAttendanceRoute
+  ProtectedPortalCalendarRoute: typeof ProtectedPortalCalendarRoute
+  ProtectedPortalProfileRoute: typeof ProtectedPortalProfileRoute
   ProtectedSetupAdministrativeRoute: typeof ProtectedSetupAdministrativeRoute
   ProtectedSetupEmployeeInfoRoute: typeof ProtectedSetupEmployeeInfoRoute
   ProtectedSetupEmploymentRoute: typeof ProtectedSetupEmploymentRoute
   ProtectedAttendanceIndexRoute: typeof ProtectedAttendanceIndexRoute
   ProtectedEmployeesIndexRoute: typeof ProtectedEmployeesIndexRoute
+  ProtectedPortalIndexRoute: typeof ProtectedPortalIndexRoute
+  ProtectedPortalApplicationsCorrectionsRoute: typeof ProtectedPortalApplicationsCorrectionsRoute
+  ProtectedPortalApplicationsLeaveRoute: typeof ProtectedPortalApplicationsLeaveRoute
+  ProtectedPortalApplicationsOfficialBusinessRoute: typeof ProtectedPortalApplicationsOfficialBusinessRoute
+  ProtectedPortalApplicationsOvertimeRoute: typeof ProtectedPortalApplicationsOvertimeRoute
+  ProtectedPortalManageRequestsCorrectionsRoute: typeof ProtectedPortalManageRequestsCorrectionsRoute
+  ProtectedPortalManageRequestsLeaveRoute: typeof ProtectedPortalManageRequestsLeaveRoute
+  ProtectedPortalManageRequestsOfficialBusinessRoute: typeof ProtectedPortalManageRequestsOfficialBusinessRoute
+  ProtectedPortalManageRequestsOvertimeRoute: typeof ProtectedPortalManageRequestsOvertimeRoute
 }
 
 const ProtectedRouteChildren: ProtectedRouteChildren = {
@@ -442,11 +691,30 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedAttendancePoliciesRoute: ProtectedAttendancePoliciesRoute,
   ProtectedAttendanceSchedulesRoute: ProtectedAttendanceSchedulesRoute,
   ProtectedEmployeesEmployeeIdRoute: ProtectedEmployeesEmployeeIdRoute,
+  ProtectedPortalAttendanceRoute: ProtectedPortalAttendanceRoute,
+  ProtectedPortalCalendarRoute: ProtectedPortalCalendarRoute,
+  ProtectedPortalProfileRoute: ProtectedPortalProfileRoute,
   ProtectedSetupAdministrativeRoute: ProtectedSetupAdministrativeRoute,
   ProtectedSetupEmployeeInfoRoute: ProtectedSetupEmployeeInfoRoute,
   ProtectedSetupEmploymentRoute: ProtectedSetupEmploymentRoute,
   ProtectedAttendanceIndexRoute: ProtectedAttendanceIndexRoute,
   ProtectedEmployeesIndexRoute: ProtectedEmployeesIndexRoute,
+  ProtectedPortalIndexRoute: ProtectedPortalIndexRoute,
+  ProtectedPortalApplicationsCorrectionsRoute:
+    ProtectedPortalApplicationsCorrectionsRoute,
+  ProtectedPortalApplicationsLeaveRoute: ProtectedPortalApplicationsLeaveRoute,
+  ProtectedPortalApplicationsOfficialBusinessRoute:
+    ProtectedPortalApplicationsOfficialBusinessRoute,
+  ProtectedPortalApplicationsOvertimeRoute:
+    ProtectedPortalApplicationsOvertimeRoute,
+  ProtectedPortalManageRequestsCorrectionsRoute:
+    ProtectedPortalManageRequestsCorrectionsRoute,
+  ProtectedPortalManageRequestsLeaveRoute:
+    ProtectedPortalManageRequestsLeaveRoute,
+  ProtectedPortalManageRequestsOfficialBusinessRoute:
+    ProtectedPortalManageRequestsOfficialBusinessRoute,
+  ProtectedPortalManageRequestsOvertimeRoute:
+    ProtectedPortalManageRequestsOvertimeRoute,
 }
 
 const ProtectedRouteWithChildren = ProtectedRoute._addFileChildren(

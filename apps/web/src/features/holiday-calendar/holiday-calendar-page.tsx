@@ -1,6 +1,5 @@
 import {
   type CreateHolidayDto,
-  HOLIDAY_TYPE_LABELS,
   HOLIDAY_TYPES,
   type HolidayRecord,
   type HolidayType,
@@ -17,6 +16,7 @@ import {
   Pencil,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -36,11 +36,13 @@ import {
   formatCompactTime,
   formatHolidayRangeSummary,
   getHolidaysForDay,
+  getHolidayTypeLabel,
+  getHolidayTypeStyle,
   getTodayIsoLocal,
-  HOLIDAY_TYPE_STYLES,
   WEEKDAY_HEADERS,
 } from "./holiday-calendar-utils";
 import { HolidayInspector } from "./holiday-inspector";
+import { HolidaySetupPanel } from "./holiday-setup-panel";
 
 const MAX_VISIBLE_PER_DAY = 3;
 
@@ -49,7 +51,7 @@ export function HolidayCalendarPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const todayIso = getTodayIsoLocal();
 
-  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
+  const [viewMode, setViewMode] = useState<"calendar" | "list" | "setup">("calendar");
   const [monthAnchor, setMonthAnchor] = useState<Date>(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -127,6 +129,20 @@ export function HolidayCalendarPage() {
     staleTime: 60_000,
   });
   const offices = orgOptionsQuery.data?.offices ?? [];
+
+  const templatesQuery = useQuery({
+    queryKey: ["holidays", "templates"],
+    queryFn: () => api.listHolidayTemplates({}),
+    staleTime: 60_000,
+  });
+  const holidayTemplates = templatesQuery.data ?? [];
+
+  const holidayTypesQuery = useQuery({
+    queryKey: ["holidays", "types"],
+    queryFn: () => api.listHolidayTypes(),
+    staleTime: 60_000,
+  });
+  const holidayTypes = holidayTypesQuery.data ?? [];
 
   // Build 42-day grid for current month
   const gridDays = useMemo(() => buildMonthGrid(monthAnchor, todayIso), [monthAnchor, todayIso]);
@@ -207,13 +223,7 @@ export function HolidayCalendarPage() {
   );
 
   const monthTypeCounts = useMemo(() => {
-    const counts: Record<HolidayType, number> = {
-      regular_holiday: 0,
-      special_non_working: 0,
-      special_working: 0,
-      company_holiday: 0,
-      work_suspension: 0,
-    };
+    const counts: Record<string, number> = {};
     for (const h of activeMonthHolidays) {
       counts[h.holidayType] = (counts[h.holidayType] ?? 0) + 1;
     }
@@ -313,7 +323,7 @@ export function HolidayCalendarPage() {
         enableSorting: true,
         cell: ({ row }) => {
           const item = row.original;
-          const style = HOLIDAY_TYPE_STYLES[item.holidayType];
+          const style = getHolidayTypeStyle(item.holidayType, holidayTypes);
           return (
             <div className="flex min-w-0 items-center gap-2.5">
               <span className={cn("h-2 w-2 shrink-0 rounded-full", style.dotColor)} />
@@ -356,9 +366,11 @@ export function HolidayCalendarPage() {
         enableSorting: true,
         cell: ({ row }) => {
           const item = row.original;
-          const style = HOLIDAY_TYPE_STYLES[item.holidayType];
+          const style = getHolidayTypeStyle(item.holidayType, holidayTypes);
           return (
-            <Badge variant={style.badgeVariant}>{HOLIDAY_TYPE_LABELS[item.holidayType]}</Badge>
+            <Badge variant={style.badgeVariant}>
+              {getHolidayTypeLabel(item.holidayType, holidayTypes)}
+            </Badge>
           );
         },
       },
@@ -420,7 +432,7 @@ export function HolidayCalendarPage() {
         },
       },
     ],
-    [canMutate, openEditHoliday],
+    [canMutate, holidayTypes, openEditHoliday],
   );
 
   // Determine highlighted day range on calendar grid when inspector is open
@@ -564,6 +576,27 @@ export function HolidayCalendarPage() {
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
+              {canMutate ? (
+                <button
+                  type="button"
+                  aria-label="Holiday setup"
+                  aria-pressed={viewMode === "setup"}
+                  title="Holiday Setup (Reusable Names & Types)"
+                  onClick={() => {
+                    closeInspector();
+                    setViewMode("setup");
+                  }}
+                  className={cn(
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-[11.5px] transition-colors",
+                    viewMode === "setup"
+                      ? "bg-background font-medium text-foreground shadow-2xs"
+                      : "font-normal text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden xl:inline">Setup</span>
+                </button>
+              ) : null}
             </fieldset>
 
             {/* Primary + New holiday CTA */}
@@ -604,53 +637,57 @@ export function HolidayCalendarPage() {
         </div>
 
         {/* Subtle Category Filter Strip with Colored Dots & Live Counts */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-border/65 bg-muted/15 px-5 py-2">
-          <button
-            type="button"
-            onClick={() => {
-              setTypeFilter("all");
-              setListPage(1);
-            }}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] transition-colors",
-              typeFilter === "all"
-                ? "bg-background font-medium text-foreground shadow-2xs ring-1 ring-border/80"
-                : "font-normal text-muted-foreground hover:bg-background/60 hover:text-foreground",
-            )}
-          >
-            <span>All categories</span>
-            <span className="tabular-nums text-[11px] text-muted-foreground">
-              {activeMonthHolidays.length}
-            </span>
-          </button>
+        {viewMode !== "setup" ? (
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-border/65 bg-muted/15 px-5 py-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTypeFilter("all");
+                setListPage(1);
+              }}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] transition-colors",
+                typeFilter === "all"
+                  ? "bg-background font-medium text-foreground shadow-2xs ring-1 ring-border/80"
+                  : "font-normal text-muted-foreground hover:bg-background/60 hover:text-foreground",
+              )}
+            >
+              <span>All categories</span>
+              <span className="tabular-nums text-[11px] text-muted-foreground">
+                {activeMonthHolidays.length}
+              </span>
+            </button>
 
-          {HOLIDAY_TYPES.map((t) => {
-            const style = HOLIDAY_TYPE_STYLES[t];
-            const active = typeFilter === t;
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setTypeFilter(active ? "all" : t);
-                  setListPage(1);
-                }}
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] transition-colors",
-                  active
-                    ? "bg-background font-medium text-foreground shadow-2xs ring-1 ring-border/80"
-                    : "font-normal text-muted-foreground hover:bg-background/60 hover:text-foreground",
-                )}
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full", style.dotColor)} />
-                <span>{HOLIDAY_TYPE_LABELS[t]}</span>
-                <span className="tabular-nums text-[11px] text-muted-foreground">
-                  {monthTypeCounts[t]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+            {(holidayTypes.length > 0 ? holidayTypes.map((ht) => ht.code) : [...HOLIDAY_TYPES]).map(
+              (t) => {
+                const style = getHolidayTypeStyle(t, holidayTypes);
+                const active = typeFilter === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter(active ? "all" : t);
+                      setListPage(1);
+                    }}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] transition-colors",
+                      active
+                        ? "bg-background font-medium text-foreground shadow-2xs ring-1 ring-border/80"
+                        : "font-normal text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                    )}
+                  >
+                    <span className={cn("h-1.5 w-1.5 rounded-full", style.dotColor)} />
+                    <span>{getHolidayTypeLabel(t, holidayTypes)}</span>
+                    <span className="tabular-nums text-[11px] text-muted-foreground">
+                      {monthTypeCounts[t] ?? 0}
+                    </span>
+                  </button>
+                );
+              },
+            )}
+          </div>
+        ) : null}
 
         {/* View 1: Full-Bleed Northstar / Copperline 6x7 Month Calendar Grid */}
         {viewMode === "calendar" ? (
@@ -744,7 +781,7 @@ export function HolidayCalendarPage() {
                       {/* Holiday & Suspension Pills */}
                       <div className="flex flex-col gap-1">
                         {visibleHolidays.map((holiday) => {
-                          const style = HOLIDAY_TYPE_STYLES[holiday.holidayType];
+                          const style = getHolidayTypeStyle(holiday.holidayType, holidayTypes);
                           const isSelected = selectedHoliday?.id === holiday.id && inspectorOpen;
                           const isMultiDay = holiday.dateFrom < holiday.dateTo;
                           const continuesLeft = isMultiDay && holiday.dateFrom < day.iso;
@@ -790,7 +827,7 @@ export function HolidayCalendarPage() {
                                 e.stopPropagation();
                                 openEditHoliday(holiday);
                               }}
-                              title={`${holiday.title} · ${HOLIDAY_TYPE_LABELS[holiday.holidayType]}${holiday.officeName ? ` (${holiday.officeName})` : " (Nationwide)"}`}
+                              title={`${holiday.title} · ${getHolidayTypeLabel(holiday.holidayType, holidayTypes)}${holiday.officeName ? ` (${holiday.officeName})` : " (Nationwide)"}`}
                               className={cn(
                                 "flex w-full cursor-pointer items-center justify-between gap-1 truncate rounded-[5px] px-2 py-0.5 text-left text-[11.5px] font-normal transition-all",
                                 style.pillBg,
@@ -831,6 +868,14 @@ export function HolidayCalendarPage() {
               </div>
             </div>
           </div>
+        ) : viewMode === "setup" ? (
+          /* View 3: Reusable Holiday Setup Catalog */
+          <HolidaySetupPanel
+            templates={holidayTemplates}
+            holidayTypes={holidayTypes}
+            isPending={templatesQuery.isPending}
+            canMutate={canMutate}
+          />
         ) : (
           /* View 2: Server-Paginated Holiday Directory Table */
           <div className="flex-1 px-6 py-5">
@@ -879,10 +924,16 @@ export function HolidayCalendarPage() {
         holiday={selectedHoliday}
         defaultDate={draftDate}
         offices={offices}
+        templates={holidayTemplates}
+        holidayTypes={holidayTypes}
         canMutate={canMutate}
         isSaving={createMutation.isPending || updateMutation.isPending}
         isDeleting={deleteMutation.isPending}
         onClose={closeInspector}
+        onManageSetup={() => {
+          closeInspector();
+          setViewMode("setup");
+        }}
         onDateRangePreviewChange={(range) => setPreviewRange(range)}
         onSubmitHoliday={handleInspectorSubmit}
         onDeleteHoliday={(id) => deleteMutation.mutate(id)}

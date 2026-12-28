@@ -117,7 +117,40 @@ export class OfficialBusinessService {
     }
 
     let allowedIds: number[] | null = null;
-    if (!actor.isAdmin) {
+    let onlyOwnEmployeeId: string | null = null;
+
+    if (query.scope === "mine") {
+      if (!actor.employeeId) {
+        return {
+          data: [],
+          meta: { total: 0, page: query.page, pageSize: query.pageSize, totalPages: 1 },
+        };
+      }
+      onlyOwnEmployeeId = actor.employeeId;
+    } else if (query.scope === "approvals") {
+      if (!actor.employeeId) {
+        return {
+          data: [],
+          meta: { total: 0, page: query.page, pageSize: query.pageSize, totalPages: 1 },
+        };
+      }
+      const approverApps = await this.db
+        .select({ applicationId: applicationApprovals.applicationId })
+        .from(applicationApprovals)
+        .where(
+          and(
+            eq(applicationApprovals.applicationType, "official_business"),
+            eq(applicationApprovals.approverId, actor.employeeId),
+          ),
+        );
+      allowedIds = Array.from(new Set(approverApps.map((a) => a.applicationId)));
+      if (allowedIds.length === 0) {
+        return {
+          data: [],
+          meta: { total: 0, page: query.page, pageSize: query.pageSize, totalPages: 1 },
+        };
+      }
+    } else if (!actor.isAdmin) {
       if (!actor.employeeId) {
         return {
           data: [],
@@ -151,6 +184,9 @@ export class OfficialBusinessService {
     }
 
     const conditions = [];
+    if (onlyOwnEmployeeId !== null) {
+      conditions.push(eq(officialBusinessApplications.employeeId, onlyOwnEmployeeId));
+    }
     if (allowedIds !== null) {
       conditions.push(inArray(officialBusinessApplications.id, allowedIds));
     }

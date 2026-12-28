@@ -29,6 +29,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -770,15 +771,7 @@ function AppShellInner({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* <Button
-              type="button"
-              size="sm"
-              className="h-8 gap-1.5 rounded-lg px-3 text-xs font-medium"
-              onClick={triggerCreate}
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>New</span>
-            </Button> */}
+            <ThemeToggle />
 
             <button
               type="button"

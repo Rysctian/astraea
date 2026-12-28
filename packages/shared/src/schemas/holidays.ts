@@ -10,9 +10,23 @@ export const HOLIDAY_TYPES = [
   "work_suspension",
 ] as const;
 
-export type HolidayType = (typeof HOLIDAY_TYPES)[number];
+export type BuiltInHolidayType = (typeof HOLIDAY_TYPES)[number];
+export type HolidayType = string;
 
-export const HOLIDAY_TYPE_LABELS: Record<HolidayType, string> = {
+export const HOLIDAY_TYPE_COLORS = [
+  "rose",
+  "amber",
+  "sky",
+  "violet",
+  "teal",
+  "emerald",
+  "blue",
+  "neutral",
+] as const;
+
+export type HolidayTypeColor = (typeof HOLIDAY_TYPE_COLORS)[number];
+
+export const HOLIDAY_TYPE_LABELS: Record<string, string> = {
   regular_holiday: "Regular Holiday",
   special_non_working: "Special Non-Working",
   special_working: "Special Working Day",
@@ -20,13 +34,20 @@ export const HOLIDAY_TYPE_LABELS: Record<HolidayType, string> = {
   work_suspension: "Work Suspension",
 };
 
-export const HOLIDAY_DEFAULT_MULTIPLIERS: Record<HolidayType, string> = {
+export const HOLIDAY_DEFAULT_MULTIPLIERS: Record<string, string> = {
   regular_holiday: "2.00",
   special_non_working: "1.30",
   special_working: "1.00",
   company_holiday: "1.00",
   work_suspension: "1.00",
 };
+
+export const holidayTypeCodeSchema = z
+  .string()
+  .trim()
+  .min(1, "Holiday type is required")
+  .max(40, "Holiday type code is too long")
+  .regex(/^[a-z0-9][a-z0-9_-]*$/, "Holiday type code must be lowercase letters, numbers, _ or -");
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
@@ -67,7 +88,7 @@ const payMultiplierField = z.preprocess(
 
 const holidayBaseFields = {
   title: z.string().trim().min(1, "Holiday title is required").max(160),
-  holidayType: z.enum(HOLIDAY_TYPES),
+  holidayType: holidayTypeCodeSchema,
   dateFrom: z.string().regex(DATE_PATTERN, "Start date must be YYYY-MM-DD"),
   dateTo: z.string().regex(DATE_PATTERN, "End date must be YYYY-MM-DD"),
   allDay: z.boolean().default(true),
@@ -123,7 +144,7 @@ export const createHolidaySchema = z.object(holidayBaseFields).superRefine((data
 export const updateHolidaySchema = z
   .object({
     title: z.string().trim().min(1, "Holiday title is required").max(160).optional(),
-    holidayType: z.enum(HOLIDAY_TYPES).optional(),
+    holidayType: holidayTypeCodeSchema.optional(),
     dateFrom: z.string().regex(DATE_PATTERN, "Start date must be YYYY-MM-DD").optional(),
     dateTo: z.string().regex(DATE_PATTERN, "End date must be YYYY-MM-DD").optional(),
     allDay: z.boolean().optional(),
@@ -187,7 +208,7 @@ export const listHolidaysQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(300).default(100),
   search: z.string().trim().optional(),
-  holidayType: z.enum(["all", ...HOLIDAY_TYPES]).default("all"),
+  holidayType: z.string().trim().default("all"),
   officeScope: z.string().trim().default("all"),
   year: z.preprocess(
     (v) => (v === "" || v === null || v === undefined ? undefined : v),
@@ -250,4 +271,166 @@ export interface LoadHolidayPresetResult {
   year: number;
   insertedCount: number;
   skippedCount: number;
+}
+
+// ---------------------------------------------------------------------------
+// Reusable Holiday Setup / Catalog Templates
+// ---------------------------------------------------------------------------
+
+const holidayTemplateBaseFields = {
+  name: z.string().trim().min(1, "Holiday name is required").max(160),
+  holidayType: holidayTypeCodeSchema,
+  isPaid: z.boolean().default(true),
+  payMultiplier: payMultiplierField.optional(),
+  allDay: z.boolean().default(true),
+  startTime: nullableTimeField,
+  endTime: nullableTimeField,
+  isRecurring: z.boolean().default(false),
+  locationLabel: nullableTextField(160),
+  remarks: nullableTextField(1000),
+  isActive: z.boolean().default(true),
+};
+
+export const createHolidayTemplateSchema = z
+  .object(holidayTemplateBaseFields)
+  .superRefine((data, ctx) => {
+    if (!data.allDay) {
+      if (!data.startTime) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Start time is required for partial-day templates",
+          path: ["startTime"],
+        });
+      }
+      if (!data.endTime) {
+        ctx.addIssue({
+          code: "custom",
+          message: "End time is required for partial-day templates",
+          path: ["endTime"],
+        });
+      }
+      if (
+        data.startTime &&
+        data.endTime &&
+        timeToMinutes(data.endTime) <= timeToMinutes(data.startTime)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "End time must be after start time",
+          path: ["endTime"],
+        });
+      }
+    }
+  });
+
+export const updateHolidayTemplateSchema = z
+  .object({
+    name: z.string().trim().min(1, "Holiday name is required").max(160).optional(),
+    holidayType: holidayTypeCodeSchema.optional(),
+    isPaid: z.boolean().optional(),
+    payMultiplier: payMultiplierField.optional(),
+    allDay: z.boolean().optional(),
+    startTime: nullableTimeField,
+    endTime: nullableTimeField,
+    isRecurring: z.boolean().optional(),
+    locationLabel: nullableTextField(160),
+    remarks: nullableTextField(1000),
+    isActive: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.allDay === false) {
+      if (!data.startTime) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Start time is required for partial-day templates",
+          path: ["startTime"],
+        });
+      }
+      if (!data.endTime) {
+        ctx.addIssue({
+          code: "custom",
+          message: "End time is required for partial-day templates",
+          path: ["endTime"],
+        });
+      }
+      if (
+        data.startTime &&
+        data.endTime &&
+        timeToMinutes(data.endTime) <= timeToMinutes(data.startTime)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "End time must be after start time",
+          path: ["endTime"],
+        });
+      }
+    }
+  });
+
+export const listHolidayTemplatesQuerySchema = z.object({
+  search: z.string().trim().optional(),
+  holidayType: z.string().trim().default("all"),
+  isPaid: z.enum(["all", "true", "false"]).default("all"),
+  isActive: z.enum(["all", "true", "false"]).default("all"),
+});
+
+export type CreateHolidayTemplateDto = z.infer<typeof createHolidayTemplateSchema>;
+export type UpdateHolidayTemplateDto = z.infer<typeof updateHolidayTemplateSchema>;
+export type ListHolidayTemplatesQuery = z.infer<typeof listHolidayTemplatesQuerySchema>;
+
+export interface HolidayTemplateRecord {
+  id: number;
+  name: string;
+  holidayType: HolidayType;
+  isPaid: boolean;
+  payMultiplier: string;
+  allDay: boolean;
+  startTime: string | null;
+  endTime: string | null;
+  isRecurring: boolean;
+  locationLabel: string | null;
+  remarks: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Custom & Built-in Holiday Types
+// ---------------------------------------------------------------------------
+
+export const createHolidayTypeSchema = z.object({
+  name: z.string().trim().min(1, "Holiday type name is required").max(100),
+  code: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    holidayTypeCodeSchema.optional(),
+  ),
+  color: z.enum(HOLIDAY_TYPE_COLORS).default("rose"),
+  defaultIsPaid: z.boolean().default(true),
+  defaultPayMultiplier: payMultiplierField.default("1.00"),
+  isActive: z.boolean().default(true),
+});
+
+export const updateHolidayTypeSchema = z.object({
+  name: z.string().trim().min(1, "Holiday type name is required").max(100).optional(),
+  color: z.enum(HOLIDAY_TYPE_COLORS).optional(),
+  defaultIsPaid: z.boolean().optional(),
+  defaultPayMultiplier: payMultiplierField.optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type CreateHolidayTypeDto = z.infer<typeof createHolidayTypeSchema>;
+export type UpdateHolidayTypeDto = z.infer<typeof updateHolidayTypeSchema>;
+
+export interface HolidayTypeRecord {
+  id: number;
+  code: string;
+  name: string;
+  color: HolidayTypeColor;
+  defaultIsPaid: boolean;
+  defaultPayMultiplier: string;
+  isSystem: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
